@@ -16,10 +16,10 @@ function formatTopRailAddress(addr: string): string {
 
 export default function Navbar({
   settings,
-  /** Where the logo goes (main site home). City pages should pass `/${slug}`. */
   homeHref = '/',
 }: {
   settings?: any;
+  /** Page that has the sections the menu links to. */
   homeHref?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -41,7 +41,6 @@ export default function Navbar({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  /** Same landing as the logo (`/` or `/${citySlug}`) so city pages keep correct section anchors. */
   const menuLinks = [
     { label: 'Services', href: `${homeHref}#services` },
     { label: 'Machines', href: `${homeHref}#machines` },
@@ -138,7 +137,7 @@ export default function Navbar({
           </div>
 
           {/* Mobile Toggle */}
-          <button className="md:hidden text-navy p-2 bg-white/50 rounded-lg" onClick={() => setIsOpen(!isOpen)}>
+          <button className="md:hidden text-navy p-2 bg-white/50 rounded-lg" aria-label={isOpen ? 'Close menu' : 'Open menu'} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
             {isOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>

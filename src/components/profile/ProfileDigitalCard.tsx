@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import React, { useCallback, useEffect, useState } from 'react';
 import { COMPANY } from '@/src/constants';
@@ -8,8 +9,9 @@ import { profileTopBarKicker } from '@/src/lib/profile-top-bar-kicker';
 import type { ProfileCmsPayload } from '@/src/types/profile-cms';
 import { isValidEmailFormat } from '@/src/lib/email-format';
 import { indianMobileDigitsForWaMe, parseIndianMobile10 } from '@/src/lib/indian-mobile-wa';
-import { isGalleryVideoUrl } from '@/src/lib/gallery-media';
+import { isGalleryVideoUrl, lightPhoto } from '@/src/lib/gallery-media';
 import { VideoLightbox } from '@/src/components/VideoLightbox';
+import VideoStill from '@/src/components/VideoStill';
 
 const RATINGS = ['Excellent', 'Very Good', 'Average', 'Poor', 'Terrible'] as const;
 
@@ -295,14 +297,7 @@ export default function ProfileDigitalCard({
 
         <div className="hero" id="home-section">
           <div className="hero-logo">
-            <img
-              src="/logo.png"
-              width={96}
-              height={64}
-              alt={settings.companyName}
-              fetchPriority="high"
-              decoding="async"
-            />
+            <Image src="/logo.png" width={96} height={64} alt={settings.companyName} priority />
           </div>
           <h1>{settings.companyName}</h1>
           <p className="tagline">{COMPANY.listingSummary}</p>
@@ -428,7 +423,7 @@ export default function ProfileDigitalCard({
         </Link>
 
         <div className="section" id="about-us-section">
-          <div className="section-title">About Us</div>
+          <h2 className="section-title">About Us</h2>
           <table className="about-table">
             <tbody>
               <tr>
@@ -472,14 +467,14 @@ export default function ProfileDigitalCard({
         </div>
 
         <div className="section" id="products-services-section">
-          <div className="section-title">Our Services</div>
+          <h2 className="section-title">Our Services</h2>
           <div className="services-list">
             {cmsServices.map((s) => (
               <div key={s.id} className="service-card">
                 <div className="service-card-inner">
                   <img
                     className="service-img"
-                    src={s.imageUrl}
+                    src={lightPhoto(s.imageUrl, 'c_limit,w_480')}
                     alt={s.name}
                     loading="lazy"
                     decoding="async"
@@ -506,7 +501,7 @@ export default function ProfileDigitalCard({
         </div>
 
         <div className="section" id="how-we-work-section">
-          <div className="section-title">How we work</div>
+          <h2 className="section-title">How we work</h2>
           <table className="about-table">
             <tbody>
               {HOW_WE_WORK_ROWS.map((row) => (
@@ -527,7 +522,7 @@ export default function ProfileDigitalCard({
         </div>
 
         <div className="section" id="gallery-section">
-          <div className="section-title">Gallery</div>
+          <h2 className="section-title">Gallery</h2>
           <div className="gallery-grid">
             {galleryImages.map((g, i) =>
               isGalleryVideoUrl(g.src) ? (
@@ -538,16 +533,10 @@ export default function ProfileDigitalCard({
                   onClick={() => setProfileVideoLightbox({ src: g.src, title: g.alt })}
                   aria-label={`Play video: ${g.alt}`}
                 >
-                  <video
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  <VideoStill
                     src={g.src}
                     title={g.alt}
-                    aria-hidden
-                    muted
-                    loop
-                    playsInline
-                    autoPlay
-                    preload="metadata"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
                   />
                 </button>
               ) : (
@@ -560,7 +549,7 @@ export default function ProfileDigitalCard({
                 >
                   <img
                     className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                    src={g.src}
+                    src={lightPhoto(g.src, 'c_limit,w_480')}
                     alt={g.alt}
                     loading="lazy"
                     referrerPolicy="no-referrer"
@@ -572,7 +561,7 @@ export default function ProfileDigitalCard({
         </div>
 
         <div className="section" id="feedback-section">
-          <div className="section-title">Feedbacks</div>
+          <h2 className="section-title">Feedbacks</h2>
           <div className="feedback-form">
             <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', marginBottom: 4 }}>Give Feedback</p>
             <div className="rating-row" id="ratingRow">
@@ -612,7 +601,7 @@ export default function ProfileDigitalCard({
         </div>
 
         <div className="section" id="enquiry-section">
-          <div className="section-title">Enquiry Form</div>
+          <h2 className="section-title">Enquiry Form</h2>
           <form className="enq-form" onSubmit={submitEnquiry} noValidate>
             <input
               type="text"
@@ -709,7 +698,7 @@ export default function ProfileDigitalCard({
         </div>
 
         <div className="section" id="share-section">
-          <div className="section-title">Share</div>
+          <h2 className="section-title">Share</h2>
           <div className="share-url-box" id="shareUrl">
             {profileUrl || 'Loading…'}
           </div>

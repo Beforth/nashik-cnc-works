@@ -2,7 +2,8 @@ import React from 'react';
 import { cn } from '../lib/utils';
 
 type SectionHeadingProps = {
-  kicker?: string;
+  /** Heading level; a page needs exactly one h1. */
+  as?: 'h1' | 'h2';
   title: string;
   description?: string;
   align?: 'center' | 'left';
@@ -13,7 +14,7 @@ type SectionHeadingProps = {
 };
 
 export default function SectionHeading({
-  kicker,
+  as: Heading = 'h2',
   title,
   description,
   align = 'center',
@@ -38,7 +39,7 @@ export default function SectionHeading({
         </div>
       ) : null}
 
-      <h2
+      <Heading
         className={cn(
           compact
             ? 'text-3xl font-extrabold sm:text-4xl md:text-5xl'
@@ -50,7 +51,7 @@ export default function SectionHeading({
         )}
       >
         {title}
-      </h2>
+      </Heading>
 
       <div 
         className={cn(

@@ -1,8 +1,9 @@
 'use client';
 import React, { useState, useEffect, useMemo } from 'react';
+import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, MapPin, Phone, User } from 'lucide-react';
-import { COMPANY, CityData } from '../constants';
+import { COMPANY } from '../constants';
 
 const HERO_IMAGES: readonly { src: string; alt: string }[] = [
   {
@@ -40,34 +41,53 @@ function normalizeHeroSlides(
 
 const HERO_DISPLAY_NAME = 'Karan Engineers & Fabrication';
 
-/** Styling per character index — keeps gradient spans continuous as text grows */
-function charStyleClass(index: number, name: string): string {
-  const words = name.split(/\s+/);
-  const firstWord = words[0];
-  const firstWordEnd = firstWord.length;
-  
-  if (index < firstWordEnd) {
-    return 'text-navy';
-  }
-  return 'bg-gradient-to-r from-machine-orange to-amber bg-clip-text text-transparent';
+const HERO_TAGLINE = 'CNC, turning & milling job work in Nashik';
+
+const MotionImage = motion.create(Image);
+
+/** next/image may only resize files of our own or from our Cloudinary account (see next.config.ts). */
+const canOptimize = (src: string) => src.startsWith('/') || src.startsWith('https://res.cloudinary.com/');
+
+/**
+ * Types the name letter by letter. The letters still to come are in the page but invisible: Google reads
+ * the full heading from the HTML, and nothing below it moves while it is being typed.
+ */
+function TypedName({ name, typed }: { name: string; typed: number }) {
+  const split = name.indexOf(' ') === -1 ? name.length : name.indexOf(' ');
+  const parts = [
+    { text: name.slice(0, split), start: 0, className: 'text-navy' },
+    {
+      text: name.slice(split).trimStart(),
+      start: name.length - name.slice(split).trimStart().length,
+      className: 'bg-gradient-to-r from-machine-orange to-amber bg-clip-text text-transparent',
+    },
+  ].filter((part) => part.text);
+
+  return (
+    <span className="inline-flex flex-wrap items-end gap-x-1 gap-y-1 sm:gap-x-1.5 sm:gap-y-1.5">
+      {parts.map(({ text, start, className }, i) => {
+        const shown = Math.min(Math.max(typed - start, 0), text.length);
+        const caretHere = typed < name.length && (shown < text.length || i === parts.length - 1) && typed >= start;
+        return (
+          <React.Fragment key={start}>
+            {i > 0 ? ' ' : null}
+            <span className={className}>
+              {text.slice(0, shown)}
+              {caretHere ? (
+                <span className="relative" aria-hidden>
+                  <span className="hero-typing-caret absolute bottom-[0.1em] left-1 h-[0.75em] w-0.5 rounded-sm bg-machine-orange" />
+                </span>
+              ) : null}
+              <span className="invisible">{text.slice(shown)}</span>
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </span>
+  );
 }
 
-function typedTitleChunks(visibleLength: number, name: string): { key: number; className: string; text: string }[] {
-  const slice = name.slice(0, visibleLength);
-  const chunks: { key: number; className: string; text: string }[] = [];
-  let i = 0;
-  while (i < slice.length) {
-    const start = i;
-    const cls = charStyleClass(start, name);
-    while (i < slice.length && charStyleClass(i, name) === cls) {
-      i += 1;
-    }
-    chunks.push({ key: start, className: cls, text: slice.slice(start, i) });
-  }
-  return chunks;
-}
-
-export default function Hero({ city, settings, heroImages }: { city: CityData, settings?: any, heroImages?: any[] }) {
+export default function Hero({ settings, heroImages }: { settings?: any, heroImages?: any[] }) {
   const companyName = settings?.companyName || HERO_DISPLAY_NAME;
   const phone = settings?.phone || COMPANY.phone;
   const phoneDisplay = settings?.phoneFormatted || COMPANY.contactPhoneDisplay;
@@ -77,25 +97,12 @@ export default function Hero({ city, settings, heroImages }: { city: CityData, s
 
   const displayImages = useMemo(() => normalizeHeroSlides(heroImages), [heroImages]);
 
-  const servingLine =
-    city.id === 'nashik'
-      ? 'Nashik, Maharashtra'
-      : `Serving ${city.name} · Based in Nashik, Maharashtra`;
-
-  const headlineAccent =
-    city.title.includes(' in ') && city.id !== 'nashik' ? (
-      <>
-        {city.title.split(' in ')[0]}{' '}
-        <span className="text-machine-orange block sm:inline">
-          in {city.title.split(' in ')[1]}
-        </span>
-      </>
-    ) : null;
-
   const [typedLength, setTypedLength] = useState(0);
   const [heroImageIndex, setHeroImageIndex] = useState(0);
+  const [brokenImages, setBrokenImages] = useState<string[]>([]);
 
-  const titleChunks = useMemo(() => typedTitleChunks(typedLength, companyName), [typedLength, companyName]);
+  const slide = displayImages[heroImageIndex];
+  const image = brokenImages.includes(slide.src) ? { src: FALLBACK_HERO_SRC, alt: FALLBACK_HERO_ALT } : slide;
 
   useEffect(() => {
     const full = companyName.length;
@@ -203,41 +210,28 @@ export default function Hero({ city, settings, heroImages }: { city: CityData, s
           <div className="lg:col-span-7 relative">
             <p className="mt-2 mb-4 flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-grey">
               <MapPin size={18} className="text-machine-orange" />
-              {servingLine}
+              Nashik, Maharashtra
               <span className="hidden sm:inline text-border-grey mx-1">|</span>
               <span className="font-mono text-xs font-bold text-navy bg-navy/5 px-2 py-1 rounded-md">GST {gstin}</span>
             </p>
 
             <div className="min-h-[320px] sm:min-h-[300px] md:min-h-[280px] lg:min-h-[360px]">
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className="w-full"
               >
                 <h1
                   id="hero-main-title"
-                  aria-label={companyName}
+                  aria-label={`${companyName}. ${HERO_TAGLINE}`}
                   className="text-5xl font-extrabold leading-[1.2] tracking-tight sm:text-6xl sm:tracking-normal lg:text-[4rem] xl:text-[4.5rem]"
                 >
-                  <span className="inline-flex flex-wrap items-end gap-x-1 gap-y-1 sm:gap-x-1.5 sm:gap-y-1.5">
-                    {titleChunks.map(({ key, className, text }) => (
-                      <span key={key} className={className}>
-                        {text}
-                      </span>
-                    ))}
-                    {typedLength < companyName.length ? (
-                      <span
-                        className="hero-typing-caret ml-1 inline-block h-[0.75em] w-0.5 shrink-0 self-center rounded-sm bg-machine-orange"
-                        aria-hidden
-                      />
-                    ) : null}
+                  <TypedName name={companyName} typed={typedLength} />{' '}
+                  <span className="mt-3 block text-xl font-bold leading-snug tracking-normal text-steel sm:mt-4 sm:text-2xl lg:text-3xl">
+                    {HERO_TAGLINE}
                   </span>
                 </h1>
-
-                {headlineAccent && (
-                  <p className="mt-4 text-lg font-semibold text-muted-grey hidden sm:block">{headlineAccent}</p>
-                )}
 
                 <p className="mt-5 sm:mt-6 text-lg leading-relaxed text-muted-grey sm:text-xl max-w-2xl">
                   {address}
@@ -274,7 +268,7 @@ export default function Hero({ city, settings, heroImages }: { city: CityData, s
           </div>
 
           <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={false}
             animate={{ 
               opacity: 1, 
               scale: 1,
@@ -299,41 +293,37 @@ export default function Hero({ city, settings, heroImages }: { city: CityData, s
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-navy/90 ring-1 ring-white/10">
                 {/* sync: crossfade overlapping slides — "wait" leaves a visible gap with no image between exits and enters */}
                 <AnimatePresence mode="sync" initial={false}>
-                  <motion.img
-                    key={`${heroImageIndex}-${displayImages[heroImageIndex].src}`}
-                    src={displayImages[heroImageIndex].src}
-                    alt={displayImages[heroImageIndex].alt}
+                  <MotionImage
+                    key={`${heroImageIndex}-${image.src}`}
+                    src={image.src}
+                    alt={image.alt}
+                    fill
+                    sizes="(min-width: 640px) 384px, 280px"
+                    priority={heroImageIndex === 0}
+                    unoptimized={!canOptimize(image.src)}
                     draggable={false}
-                    loading={heroImageIndex === 0 ? 'eager' : 'lazy'}
-                    fetchPriority={heroImageIndex === 0 ? 'high' : 'low'}
                     referrerPolicy="no-referrer"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      if (el.dataset.fallback === '1') return;
-                      el.dataset.fallback = '1';
-                      el.src = FALLBACK_HERO_SRC;
-                      el.alt = FALLBACK_HERO_ALT;
-                    }}
-                    className="absolute inset-0 z-[1] h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-110"
+                    onError={() => setBrokenImages((prev) => [...prev, slide.src])}
+                    className="z-[1] object-cover object-center transition-transform duration-500 ease-out group-hover:scale-110"
                   />
                 </AnimatePresence>
 
                 {/* Sweeping Shine Effect */}
                 <motion.div
-                  animate={{
-                    left: ['-100%', '200%'],
-                  }}
+                  // Moves with a transform, not `left`, so it never counts as a layout shift.
+                  style={{ skewX: -25 }}
+                  animate={{ x: ['-200%', '400%'] }}
                   transition={{
                     duration: 3,
                     repeat: Infinity,
                     repeatDelay: 5,
                     ease: 'easeInOut',
                   }}
-                  className="pointer-events-none absolute top-0 z-10 h-full w-1/2 skew-x-[-25deg] bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                  className="pointer-events-none absolute left-0 top-0 z-10 h-full w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent"
                 />
 
                 <div className="pointer-events-none absolute inset-0 z-[11] bg-gradient-to-t from-navy/50 via-navy/10 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100 group-hover:from-navy/60" />

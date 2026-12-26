@@ -1,8 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   
   --color-navy: #1C2B3A;
   --color-steel: #2E4A6B;
@@ -41,29 +40,12 @@
   }
 }
 
-@keyframes admin-enquiry-new-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.38;
-  }
-}
-
-@layer utilities {
-  .admin-enquiry-status-new-blink {
-    animation: admin-enquiry-new-blink 1.15s ease-in-out infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .admin-enquiry-status-new-blink {
-      animation: none;
-    }
-  }
-}
-
 @layer base {
+  /* A modal (admin panel) is open: stop the page behind it from scrolling. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   html {
     /* Fixed Navbar: anchor jumps (#services, #enquiry, …) land with the heading below the bar */
     scroll-padding-top: 5.75rem;

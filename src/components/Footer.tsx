@@ -2,9 +2,9 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { COMPANY, CITIES } from '../constants';
+import { COMPANY, SERVICE_AREAS } from '../constants';
 
-const Footer = () => {
+const Footer = ({ settings }: { settings?: { address?: string | null; gstin?: string | null } | null }) => {
   return (
     <footer id="contact" className="bg-white border-t border-border-grey pt-20 pb-10 px-4">
       <div className="max-w-7xl mx-auto">
@@ -23,29 +23,30 @@ const Footer = () => {
               </span>
             </Link>
             <p className="text-muted-grey mt-4 max-w-sm leading-relaxed">
-              {COMPANY.tagline} Nature of business: {COMPANY.natureOfBusiness.toLowerCase()}. CEO:{' '}
+              {(settings?.address || COMPANY.tagline).replace(/\.*$/, '.')} Nature of business: {COMPANY.natureOfBusiness.toLowerCase()}. CEO:{' '}
               {COMPANY.ceo}.
             </p>
             <p className="text-xs text-muted-grey mt-3 font-mono">
-              GSTIN: {COMPANY.gstin} · Reg. {COMPANY.gstRegistrationDate}
+              GSTIN: {settings?.gstin || COMPANY.gstin} · Reg. {COMPANY.gstRegistrationDate}
             </p>
           </div>
 
           <div>
             <h4 className="mb-6 text-lg font-extrabold text-navy sm:text-xl">Quick Links</h4>
             <ul className="space-y-3 text-sm text-muted-grey">
-              <li><a href="#services" className="hover:text-machine-orange transition-colors">Services</a></li>
-              <li><a href="#machines" className="hover:text-machine-orange transition-colors">Infrastructure</a></li>
-              <li><a href="#enquiry" className="hover:text-machine-orange transition-colors">Get Quote</a></li>
+              <li><a href="/#services" className="hover:text-machine-orange transition-colors">Services</a></li>
+              <li><a href="/#machines" className="hover:text-machine-orange transition-colors">Infrastructure</a></li>
+              <li><Link href="/gallery" className="hover:text-machine-orange transition-colors">Work Gallery</Link></li>
+              <li><a href="/#enquiry" className="hover:text-machine-orange transition-colors">Get Quote</a></li>
               <li><a href="#contact" className="hover:text-machine-orange transition-colors">Contact Us</a></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="mb-6 text-lg font-extrabold text-navy sm:text-xl">Our Locations</h4>
+            <h4 className="mb-6 text-lg font-extrabold text-navy sm:text-xl">Areas We Serve</h4>
             <ul className="space-y-3 text-sm text-muted-grey">
-              {CITIES.map(city => (
-                <li key={city.id}><Link href={`/${city.slug}`} className="hover:text-machine-orange transition-colors">{city.name}</Link></li>
+              {SERVICE_AREAS.map((city) => (
+                <li key={city}>{city}</li>
               ))}
             </ul>
           </div>

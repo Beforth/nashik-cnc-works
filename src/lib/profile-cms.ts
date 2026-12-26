@@ -3,6 +3,7 @@ import { PROFILE_SERVICES } from '@/src/components/profile/profile-data';
 import { getProfileCmsBundle } from '@/src/lib/cms-cache';
 import { prisma } from '@/src/lib/db';
 import { getMergedGalleryItems } from '@/src/lib/gallery-display';
+import { workshopMapsUrl } from '@/src/lib/maps-url';
 import type {
   ProfileCmsGalleryImage,
   ProfileCmsPayload,
@@ -26,8 +27,7 @@ function settingsFromDb(s: Awaited<ReturnType<typeof getProfileCmsBundle>>['sett
     phoneFormatted: s?.phoneFormatted?.trim() || COMPANY.phoneFormatted,
     email: s?.email?.trim() || COMPANY.email,
     address: s?.address?.trim() || COMPANY.tagline,
-    googleMapsUrl:
-      s?.googleMapsUrl && s.googleMapsUrl.trim().length > 0 ? s.googleMapsUrl.trim() : COMPANY.googleMapsUrl,
+    googleMapsUrl: workshopMapsUrl(s?.googleMapsUrl),
   };
 }
 
@@ -35,10 +35,13 @@ function settingsFromDb(s: Awaited<ReturnType<typeof getProfileCmsBundle>>['sett
 export async function getProfileCmsPayload(): Promise<ProfileCmsPayload> {
   const [{ settings, services, galleryRaw }, viewRow] = await Promise.all([
     getProfileCmsBundle(),
-    prisma.profileViewStat.findUnique({
-      where: { id: 'default' },
-      select: { viewCount: true },
-    }),
+    // The counter is decoration: if it cannot be read, the card must still open.
+    prisma.profileViewStat
+      .findUnique({ where: { id: 'default' }, select: { viewCount: true } })
+      .catch((error) => {
+        console.error('Failed to read profile views:', error);
+        return null;
+      }),
   ]);
   const settingsOut = settingsFromDb(settings);
 

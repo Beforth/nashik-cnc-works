@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { SERVICES, COMPANY } from '../constants';
 import SectionHeading from './SectionHeading';
 import WhatsAppIcon from './WhatsAppIcon';
+import { lightPhoto } from '@/src/lib/gallery-media';
 import type { PublicService } from '@/src/types/service';
 
 function staticFallback(): PublicService[] {
@@ -51,8 +52,7 @@ export default function Services({ initialServices }: { initialServices?: Public
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-machine-orange/5 rounded-full blur-[100px] pointer-events-none" />
       <div className="max-w-7xl mx-auto relative z-10">
         <SectionHeading
-          title="Expertise"
-          kicker="Our Machining Expertise"
+          title="CNC, Turning & Milling Job Work"
           description="High-precision job work and component manufacturing with industry-leading CNC, VMC, and turning technology."
           align="center"
         />
@@ -70,8 +70,8 @@ export default function Services({ initialServices }: { initialServices?: Public
               >
                 <div className="relative aspect-[4/3] overflow-hidden rounded-t-3xl bg-bg-cloud">
                   <img
-                    src={svc.imageUrl}
-                    alt={svc.name}
+                    src={lightPhoto(svc.imageUrl, 'c_limit,w_800')}
+                    alt={`${svc.name} in Nashik`}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                     loading="lazy"
                     referrerPolicy="no-referrer"

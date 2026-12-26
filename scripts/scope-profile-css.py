@@ -1,7 +1,7 @@
 import re
 import pathlib
 
-html = pathlib.Path("public/karan-engineers-vcard.html").read_text(encoding="utf-8")
+html = pathlib.Path("scripts/karan-engineers-vcard.html").read_text(encoding="utf-8")
 m = re.search(r"<style>(.*?)</style>", html, re.S)
 css = m.group(1)
 css = re.sub(r"\*\{[^}]+\}", "", css)

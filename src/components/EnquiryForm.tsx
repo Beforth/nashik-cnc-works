@@ -3,8 +3,10 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { CheckCircle2, Send, MapPin } from 'lucide-react';
 import SectionHeading from './SectionHeading';
+import { COMPANY } from '@/src/constants';
+import { workshopMapsUrl } from '@/src/lib/maps-url';
 
-const EnquiryForm = () => {
+const EnquiryForm = ({ settings }: { settings?: { address?: string | null; googleMapsUrl?: string | null } | null }) => {
   const [status, setStatus] = useState<'idle' | 'sending' | 'success'>('idle');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitWarning, setSubmitWarning] = useState<string | null>(null);
@@ -63,7 +65,7 @@ const EnquiryForm = () => {
 
       <div className="max-w-7xl mx-auto relative z-10">
         <SectionHeading
-          title="Enquiry"
+          title="Get a Job Work Quote"
           description="Partner with Nashik's leading CNC & VMC specialists for your next precision project."
           align="center"
           className="mb-16"
@@ -109,9 +111,16 @@ const EnquiryForm = () => {
                     <div>
                       <div className="text-[10px] font-black text-machine-orange uppercase tracking-[0.2em] mb-1">Corporate Address</div>
                       <p className="text-lg font-bold text-navy leading-tight">
-                        Ambad Industrial Area,<br />
-                        Nashik, Maharashtra — 422010
+                        {settings?.address || COMPANY.tagline}
                       </p>
+                      <a
+                        href={workshopMapsUrl(settings?.googleMapsUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-block text-sm font-bold text-navy underline underline-offset-2 hover:text-machine-orange"
+                      >
+                        Get directions
+                      </a>
                     </div>
                   </div>
                 </div>

@@ -11,3 +11,17 @@ export function isGalleryVideoUrl(url: string | null | undefined): boolean {
     return VIDEO_IN_GALLERY_RE.test(url);
   }
 }
+
+/**
+ * A lighter Cloudinary version of a photo, e.g. `lightPhoto(url, 'c_limit,w_800')`. `c_limit` never
+ * enlarges. Photos on other hosts are returned unchanged.
+ */
+export function lightPhoto(url: string, size: string): string {
+  return url.replace('/image/upload/', `/image/upload/${size},q_auto,f_auto/`);
+}
+
+/** A still picture of a Cloudinary video, or null when the video is hosted elsewhere. */
+export function videoStill(url: string, size: string): string | null {
+  const still = url.replace(/\/video\/upload\/(.+)\.\w+$/, `/video/upload/so_auto,${size},q_auto,f_auto/$1.jpg`);
+  return still === url ? null : still;
+}

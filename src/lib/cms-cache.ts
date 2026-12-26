@@ -8,81 +8,68 @@ import { getIndustryItems } from './industry-content';
 /** Tag for all public CMS read caches (home, gallery, page-sections API). */
 export const CMS_PUBLIC_CACHE_TAG = 'cms-public';
 
-/** How long cached CMS bundles stay fresh between manual invalidations. */
+/** How long cached CMS reads stay fresh between manual invalidations. */
 const REVALIDATE_SECONDS = 60;
 
-const loadHomeCmsBundle = unstable_cache(
-  async () => {
-    const [settings, heroImages, services, galleryRaw, infrastructureItems, industryItems] =
-      await Promise.all([
-        getSiteSettings(),
-        getHeroImages(),
-        getServices(),
-        getGalleryItems(),
-        getInfrastructureItems(),
-        getIndustryItems(),
-      ]);
-    return { settings, heroImages, services, galleryRaw, infrastructureItems, industryItems };
-  },
-  ['home-cms-bundle-v1'],
-  { revalidate: REVALIDATE_SECONDS, tags: [CMS_PUBLIC_CACHE_TAG] },
-);
+/**
+ * Caches one query. A failed query throws inside the cache, so Next never stores it and keeps serving
+ * the last good value. Only when there is no good value either do we retry once, then use `fallback`
+ * (the page then shows the built-in content from constants.ts). One failed query affects one section.
+ */
+function cachedRead<T>(key: string, load: () => Promise<T>, fallback: T): () => Promise<T> {
+  const read = unstable_cache(load, [key], {
+    revalidate: REVALIDATE_SECONDS,
+    tags: [CMS_PUBLIC_CACHE_TAG],
+  });
+  return async () => {
+    try {
+      return await read().catch(read);
+    } catch (error) {
+      console.error(`CMS read failed, using built-in content: ${key}`, error);
+      return fallback;
+    }
+  };
+}
+
+const readSettings = cachedRead('cms-settings', getSiteSettings, null);
+const readHeroImages = cachedRead('cms-hero', getHeroImages, []);
+const readServices = cachedRead('cms-services', getServices, []);
+const readGallery = cachedRead('cms-gallery', getGalleryItems, []);
+const readInfrastructure = cachedRead('cms-infrastructure', getInfrastructureItems, []);
+const readIndustries = cachedRead('cms-industries', getIndustryItems, []);
 
 export async function getHomeCmsBundle() {
-  return loadHomeCmsBundle();
+  const [settings, heroImages, services, galleryRaw, infrastructureItems, industryItems] = await Promise.all([
+    readSettings(),
+    readHeroImages(),
+    readServices(),
+    readGallery(),
+    readInfrastructure(),
+    readIndustries(),
+  ]);
+  return { settings, heroImages, services, galleryRaw, infrastructureItems, industryItems };
 }
 
-/** Profile page only needs settings + services + gallery — avoids hero / industry / infra queries. */
-const loadProfileCmsBundle = unstable_cache(
-  async () => {
-    const [settings, services, galleryRaw] = await Promise.all([
-      getSiteSettings(),
-      getServices(),
-      getGalleryItems(),
-    ]);
-    return { settings, services, galleryRaw };
-  },
-  ['profile-cms-bundle-v1'],
-  { revalidate: REVALIDATE_SECONDS, tags: [CMS_PUBLIC_CACHE_TAG] },
-);
-
+/** Profile page only needs settings + services + gallery. */
 export async function getProfileCmsBundle() {
-  return loadProfileCmsBundle();
+  const [settings, services, galleryRaw] = await Promise.all([readSettings(), readServices(), readGallery()]);
+  return { settings, services, galleryRaw };
 }
-
-const loadGalleryPageCmsBundle = unstable_cache(
-  async () => {
-    const [settings, galleryRaw] = await Promise.all([getSiteSettings(), getGalleryItems()]);
-    return { settings, galleryRaw };
-  },
-  ['gallery-page-cms-v1'],
-  { revalidate: REVALIDATE_SECONDS, tags: [CMS_PUBLIC_CACHE_TAG] },
-);
 
 export async function getGalleryPageCmsBundle() {
-  return loadGalleryPageCmsBundle();
+  const [settings, galleryRaw] = await Promise.all([readSettings(), readGallery()]);
+  return { settings, galleryRaw };
 }
 
-const loadPageSectionsCmsBundle = unstable_cache(
-  async () => {
-    const [heroImages, settings, galleryRaw] = await Promise.all([
-      getHeroImages(),
-      getSiteSettings(),
-      getGalleryItems(),
-    ]);
-    return { heroImages, settings, galleryRaw };
-  },
-  ['page-sections-cms-v1'],
-  { revalidate: REVALIDATE_SECONDS, tags: [CMS_PUBLIC_CACHE_TAG] },
-);
-
 export async function getPageSectionsCmsBundle() {
-  return loadPageSectionsCmsBundle();
+  const [heroImages, settings, galleryRaw] = await Promise.all([readHeroImages(), readSettings(), readGallery()]);
+  return { heroImages, settings, galleryRaw };
 }
 
 /**
  * Call after admin (or API) mutations that affect the public site.
- * Revalidates the `unstable_cache` tag and the root layout so home, /gallery, /profile, and /[slug] pick up new gallery (and other CMS) data without waiting for the 60s TTL.
+ * Revalidates the `unstable_cache` tag and the root layout so home, /gallery and /profile pick up new
+ * content without waiting for the 60s TTL.
  */
 export function revalidatePublicCmsCache() {
   revalidateTag(CMS_PUBLIC_CACHE_TAG);

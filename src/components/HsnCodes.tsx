@@ -9,7 +9,6 @@ const HsnCodes = () => (
     <div className="max-w-7xl mx-auto">
       <SectionHeading
         title="Taxation"
-        kicker="Deals in HSN Code"
         description="Transparent billing and compliance with standard HSN codes for industrial machining and fabrication services."
         align="center"
       />

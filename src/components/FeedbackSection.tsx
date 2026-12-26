@@ -160,8 +160,7 @@ export default function FeedbackSection() {
 
       <div className="relative z-10 mx-auto max-w-3xl">
         <SectionHeading
-          kicker="Feedbacks"
-          title="Feedback"
+          title="Customer Feedback"
           description="Tell us how we did — same quick flow as on our digital profile card."
           align="center"
           className="mb-12"

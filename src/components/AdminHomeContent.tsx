@@ -1,437 +1,180 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { motion } from 'motion/react';
-import { Trash2, Save, Upload, Plus, Pencil } from 'lucide-react';
-import { COMPANY } from '@/src/constants';
-import { cn } from '@/src/lib/utils';
-import AdminAnalyticsSection from '@/src/components/AdminAnalyticsSection';
+import React, { useCallback, useEffect, useState } from 'react';
+import AdminCollection, { type CollectionConfig } from '@/src/components/admin/AdminCollection';
 import { useAdminDialogs } from '@/src/components/admin/AdminDialogProvider';
+import {
+  Button,
+  ErrorState,
+  Field,
+  PageHeader,
+  SkeletonRows,
+  cardClass,
+  inputClass,
+  useUnsavedWarning,
+} from '@/src/components/admin/ui';
+import { adminFetch, errorText } from '@/src/lib/admin-api';
+import { workshopMapsUrl } from '@/src/lib/maps-url';
+import { cn } from '@/src/lib/utils';
+import { COMPANY } from '@/src/constants';
 
-/** Matches Prisma defaults so the form never mounts with undefined fields after a failed/partial load. */
-const DEFAULT_SITE_SETTINGS = {
-  companyName: COMPANY.siteFullName,
-  gstin: '27AVRPK3981G1Z1',
-  contactName: 'Mr. Dinesh Khairnar',
-  phone: '9423928362',
-  phoneFormatted: '+91 94239 28362',
-  email: 'mr.dinesheng@gmail.com',
-  address: 'MIDC Ambad, Nashik, Maharashtra 422010.',
-  indiaMartUrl: 'https://www.indiamart.com/dinesh-eng/',
-  googleMapsUrl: 'https://www.google.com/maps/...',
+/** Used only for values the database does not have yet. */
+const DEFAULTS = {
+  companyName: COMPANY.siteFullName as string,
+  contactName: COMPANY.contactName as string,
+  phone: COMPANY.phone as string,
+  phoneFormatted: COMPANY.phoneFormatted as string,
+  email: COMPANY.email as string,
+  gstin: COMPANY.gstin as string,
+  address: COMPANY.tagline as string,
+  googleMapsUrl: COMPANY.googleMapsUrl as string,
 };
 
-async function safeJson<T>(res: Response, fallback: T): Promise<T> {
-  const text = await res.text();
-  if (!text.trim()) return fallback;
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return fallback;
+type Details = typeof DEFAULTS;
+
+const HOME_PHOTOS: CollectionConfig = {
+  noun: 'photo',
+  plural: 'photos',
+  endpoint: '/api/admin/hero',
+  tab: 'details',
+  orderList: 'photos',
+  titleKey: 'alt',
+  media: { key: 'url', accepts: 'photo' },
+  fields: [
+    {
+      key: 'alt',
+      label: 'What does the photo show?',
+      placeholder: 'e.g. CNC lathe turning a steel shaft',
+      hint: 'Read by Google and by blind visitors.',
+    },
+  ],
+};
+
+function DetailsForm({ saved, onSaved }: { saved: Details; onSaved: (d: Details) => void }) {
+  const { toast } = useAdminDialogs();
+  const [draft, setDraft] = useState(saved);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const dirty = (Object.keys(draft) as (keyof Details)[]).some((k) => draft[k] !== saved[k]);
+  useUnsavedWarning(dirty);
+
+  const bind = (key: keyof Details) => ({
+    className: inputClass,
+    value: draft[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setDraft((d) => ({ ...d, [key]: e.target.value })),
+  });
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (saving) return;
+    const body = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])) as Details;
+    setSaving(true);
+    setError(null);
+    try {
+      await adminFetch('/api/admin/settings', { method: 'PATCH', body });
+      setDraft(body);
+      onSaved(body);
+      toast('Saved. The website is updated.');
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
   }
+
+  return (
+    <form onSubmit={save} className={cn(cardClass, 'max-w-3xl p-5')}>
+      <fieldset disabled={saving} className="grid gap-5 sm:grid-cols-2">
+        <Field label="Company name">
+          <input required {...bind('companyName')} />
+        </Field>
+        <Field label="Contact person">
+          <input required {...bind('contactName')} />
+        </Field>
+        <Field label="Phone number" hint="Used for calls and WhatsApp. 10 digits.">
+          <input required type="tel" {...bind('phone')} />
+        </Field>
+        <Field label="Phone as shown on the website">
+          <input required {...bind('phoneFormatted')} />
+        </Field>
+        <Field label="Email">
+          <input required type="email" {...bind('email')} />
+        </Field>
+        <Field label="GSTIN">
+          <input required {...bind('gstin')} />
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Address">
+            <textarea required rows={2} {...bind('address')} />
+          </Field>
+        </div>
+        <div className="sm:col-span-2">
+          <Field label="Google Maps link" hint="Opens from the Direction button. In Google Maps, find your shop, tap Share, then Copy link.">
+            <input required type="url" {...bind('googleMapsUrl')} />
+          </Field>
+        </div>
+      </fieldset>
+      {error ? (
+        <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+          Not saved. {error}
+        </p>
+      ) : null}
+      <div className="mt-5 flex items-center gap-3">
+        <Button variant="primary" type="submit" disabled={saving}>
+          {saving ? 'Saving…' : 'Save details'}
+        </Button>
+        {dirty && !saving ? <span className="text-sm font-semibold text-muted-grey">Unsaved changes</span> : null}
+      </div>
+    </form>
+  );
 }
 
 export default function AdminHomeContent() {
-  const { confirm } = useAdminDialogs();
-  const router = useRouter();
-  const [settings, setSettings] = useState<any>(null);
-  const [heroImages, setHeroImages] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [addingHero, setAddingHero] = useState(false);
-  const [editingHeroId, setEditingHeroId] = useState<string | null>(null);
-  const [savingHeroId, setSavingHeroId] = useState<string | null>(null);
+  const [details, setDetails] = useState<Details | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // On failure show an error, never a form filled with defaults: saving that would overwrite real data.
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const row = (await adminFetch<Partial<Details> | null>('/api/admin/settings')) ?? {};
+      const loaded = Object.fromEntries(
+        Object.entries(DEFAULTS).map(([k, fallback]) => [k, row[k as keyof Details] ?? fallback]),
+      ) as Details;
+      setDetails({ ...loaded, googleMapsUrl: workshopMapsUrl(loaded.googleMapsUrl) });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
 
   useEffect(() => {
-    async function load() {
-      try {
-        const [sRes, hRes] = await Promise.all([
-          fetch('/api/admin/settings', { credentials: 'include' }),
-          fetch('/api/admin/hero', { credentials: 'include' }),
-        ]);
-
-        if (sRes.status === 401 || hRes.status === 401) {
-          router.replace('/admin/login');
-          return;
-        }
-
-        const s = await safeJson<Record<string, unknown>>(sRes, {});
-        const h = await safeJson<unknown>(hRes, []);
-
-        const settingsOk =
-          sRes.ok && s && typeof s === 'object' && !('error' in s);
-        const heroOk = hRes.ok && Array.isArray(h);
-
-        setSettings(
-          settingsOk ? { ...DEFAULT_SITE_SETTINGS, ...s } : DEFAULT_SITE_SETTINGS,
-        );
-        setHeroImages(heroOk ? h : []);
-
-        if (!settingsOk || !heroOk) {
-          setMessage(
-            'Could not load admin data. Check the database connection and refresh.',
-          );
-          setTimeout(() => setMessage(null), 5000);
-        }
-      } catch {
-        setSettings(DEFAULT_SITE_SETTINGS);
-        setHeroImages([]);
-        setMessage('Could not load admin data. Try refreshing the page.');
-        setTimeout(() => setMessage(null), 5000);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, [router]);
-
-  async function saveSettings(e: React.FormEvent) {
-    e.preventDefault();
-    const ok = await confirm({
-      title: 'Save company information?',
-      message:
-        'Save these company information changes? They will be published on the live website.',
-      confirmText: 'Save',
-      variant: 'neutral',
-    });
-    if (!ok) return;
-    setMessage('Saving changes...');
-    const res = await fetch('/api/admin/settings', {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(settings),
-    });
-    if (res.ok) {
-      setMessage('Settings updated successfully!');
-      setTimeout(() => setMessage(null), 3000);
-    } else {
-      setMessage('Error: Failed to save settings.');
-    }
-  }
-
-  async function handleReplace(e: React.ChangeEvent<HTMLInputElement>, id: string) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    
-    setUploading(true);
-    setMessage('Replacing image...');
-    
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        credentials: 'include',
-        body: fd,
-      });
-      const data = await res.json();
-      
-      if (res.ok && data.url) {
-        const heroRes = await fetch(`/api/admin/hero?id=${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: data.url }),
-        });
-        
-        if (heroRes.ok) {
-          setHeroImages(heroImages.map(h => h.id === id ? { ...h, url: data.url } : h));
-          setMessage('Photo replaced successfully!');
-          setTimeout(() => setMessage(null), 3000);
-        }
-      } else {
-        setMessage(data.error || 'Upload failed');
-      }
-    } catch {
-      setMessage('Upload failed');
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function deleteHeroImage(id: string) {
-    const ok = await confirm({
-      title: 'Delete hero image?',
-      message: 'Delete this hero image? This cannot be undone.',
-      confirmText: 'Delete',
-    });
-    if (!ok) return;
-    const res = await fetch(`/api/admin/hero?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    });
-    if (res.ok) {
-      setHeroImages(heroImages.filter(h => h.id !== id));
-      setMessage('Photo removed.');
-      setTimeout(() => setMessage(null), 3000);
-    }
-  }
-
-  async function addHeroCard() {
-    setAddingHero(true);
-    try {
-      const res = await fetch('/api/admin/hero', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      });
-      if (res.status === 401) {
-        router.replace('/admin/login');
-        return;
-      }
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setMessage((data as { error?: string }).error ?? 'Could not add hero card.');
-        setTimeout(() => setMessage(null), 4000);
-        return;
-      }
-      setHeroImages((prev) => [...prev, data].sort((a, b) => a.sortOrder - b.sortOrder));
-      setMessage('New hero card added — upload a photo with Edit.');
-      setTimeout(() => setMessage(null), 4000);
-    } catch {
-      setMessage('Could not add hero card.');
-      setTimeout(() => setMessage(null), 4000);
-    } finally {
-      setAddingHero(false);
-    }
-  }
-
-  async function saveHeroCard(id: string) {
-    const row = heroImages.find((h) => h.id === id);
-    if (!row) return;
-    const normalized = (row.alt || '').trim() || 'Hero slide';
-    setSavingHeroId(id);
-    setMessage(null);
-    try {
-      const res = await fetch(`/api/admin/hero?id=${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ alt: normalized }),
-      });
-      if (res.ok) {
-        setHeroImages((prev) => prev.map((h) => (h.id === id ? { ...h, alt: normalized } : h)));
-        setEditingHeroId(null);
-        setMessage('Hero card saved.');
-        setTimeout(() => setMessage(null), 3000);
-      } else {
-        const j = await res.json().catch(() => ({}));
-        setMessage((j as { error?: string }).error ?? 'Could not save hero card.');
-        setTimeout(() => setMessage(null), 4000);
-      }
-    } catch {
-      setMessage('Could not save hero card.');
-      setTimeout(() => setMessage(null), 4000);
-    } finally {
-      setSavingHeroId(null);
-    }
-  }
-
-  if (loading) return <p className="p-8 text-center text-muted-grey">Loading settings...</p>;
+    void load();
+  }, [load]);
 
   return (
-    <motion.div
-      className="relative space-y-12"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {/* Loading/Saving Overlay */}
-      {(message === 'Saving changes...' || uploading || addingHero) && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy/20 backdrop-blur-[2px]">
-          <div className="bg-white p-8 rounded-3xl shadow-2xl border border-border-grey flex flex-col items-center gap-4 animate-in zoom-in duration-300">
-            <div className="w-12 h-12 border-4 border-machine-orange border-t-transparent rounded-full animate-spin" />
-            <p className="text-navy font-bold text-lg">
-              {addingHero ? 'Adding card...' : uploading ? 'Replacing photo...' : 'Saving your changes...'}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <AdminAnalyticsSection />
-
-      <section>
-        <form onSubmit={saveSettings} className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-6 rounded-2xl border border-border-grey shadow-sm">
-          <div className="space-y-4 md:col-span-2">
-            <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted-grey">Company Name</span>
-              <input 
-                className="mt-1 block w-full rounded-lg border border-border-grey px-3 py-2 text-navy"
-                value={settings.companyName}
-                onChange={e => setSettings({...settings, companyName: e.target.value})}
-              />
-            </label>
-          </div>
-          <div className="space-y-4">
-            <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted-grey">Phone (Raw)</span>
-              <input 
-                className="mt-1 block w-full rounded-lg border border-border-grey px-3 py-2 text-navy"
-                value={settings.phone}
-                onChange={e => setSettings({...settings, phone: e.target.value})}
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted-grey">Phone (Display)</span>
-              <input 
-                className="mt-1 block w-full rounded-lg border border-border-grey px-3 py-2 text-navy"
-                value={settings.phoneFormatted}
-                onChange={e => setSettings({...settings, phoneFormatted: e.target.value})}
-              />
-            </label>
-          </div>
-          <div className="space-y-4">
-            <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted-grey">Email</span>
-              <input 
-                className="mt-1 block w-full rounded-lg border border-border-grey px-3 py-2 text-navy"
-                value={settings.email}
-                onChange={e => setSettings({...settings, email: e.target.value})}
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted-grey">GSTIN</span>
-              <input 
-                className="mt-1 block w-full rounded-lg border border-border-grey px-3 py-2 text-navy"
-                value={settings.gstin}
-                onChange={e => setSettings({...settings, gstin: e.target.value})}
-              />
-            </label>
-          </div>
-          <div className="md:col-span-2">
-            <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-muted-grey">Address</span>
-              <textarea 
-                rows={2}
-                className="mt-1 block w-full rounded-lg border border-border-grey px-3 py-2 text-navy"
-                value={settings.address}
-                onChange={e => setSettings({...settings, address: e.target.value})}
-              />
-            </label>
-          </div>
-          <div className="md:col-span-2 pt-2">
-            <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-navy px-6 py-2.5 text-sm font-bold text-white shadow hover:opacity-95">
-              <Save className="h-4 w-4" />
-              Save Changes
-            </button>
-          </div>
-        </form>
+    <>
+      <PageHeader title="Contact & home page" hint="Your details across the website, and the large photos at the top of the home page." />
+      <section aria-label="Company details">
+        {error ? (
+          <ErrorState message={error} onRetry={() => void load()} />
+        ) : details ? (
+          <DetailsForm saved={details} onSaved={setDetails} />
+        ) : (
+          <SkeletonRows count={4} />
+        )}
       </section>
-
-      <section>
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:justify-start">
-          <button
-            type="button"
-            onClick={addHeroCard}
-            disabled={addingHero}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-machine-orange px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-60"
-          >
-            <Plus className="h-4 w-4" />
-            Add hero card
-          </button>
-        </div>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {heroImages.map((img) => {
-            const isEditing = editingHeroId === img.id;
-            const isSaving = savingHeroId === img.id;
-            return (
-              <div
-                key={img.id}
-                className={cn(
-                  'overflow-hidden rounded-2xl border bg-white shadow-sm transition-colors',
-                  isEditing ? 'border-machine-orange ring-2 ring-machine-orange/25' : 'border-border-grey',
-                )}
-              >
-                <div className="relative aspect-video overflow-hidden bg-bg-cloud">
-                  <img src={img.url} alt={img.alt} className="h-full w-full object-cover" />
-                </div>
-
-                <div className="space-y-3 border-t border-border-grey p-3">
-                  <label className="block">
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-muted-grey">
-                      Alt text
-                    </span>
-                    <input
-                      readOnly={!isEditing}
-                      className="mt-1 block w-full rounded-lg border border-border-grey px-2 py-1.5 text-sm text-navy read-only:bg-bg-cloud/80 read-only:text-muted-grey"
-                      value={img.alt}
-                      onChange={(e) =>
-                        setHeroImages((prev) =>
-                          prev.map((h) => (h.id === img.id ? { ...h, alt: e.target.value } : h)),
-                        )
-                      }
-                    />
-                  </label>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isEditing || !!savingHeroId || uploading}
-                      onClick={() => setEditingHeroId(img.id)}
-                      className="inline-flex flex-1 min-w-[5.5rem] items-center justify-center gap-1.5 rounded-lg border border-border-grey bg-white px-3 py-2 text-xs font-bold text-navy hover:bg-bg-cloud disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!isEditing || isSaving || uploading}
-                      onClick={() => void saveHeroCard(img.id)}
-                      className="inline-flex flex-1 min-w-[5.5rem] items-center justify-center gap-1.5 rounded-lg bg-navy px-3 py-2 text-xs font-bold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Save className="h-3.5 w-3.5" />
-                      {isSaving ? 'Saving…' : 'Save'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!!savingHeroId || uploading}
-                      onClick={() => deleteHeroImage(img.id)}
-                      className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white p-2 text-red-600 hover:bg-red-50 disabled:opacity-50"
-                      title="Delete card"
-                      aria-label="Delete hero card"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  {isEditing ? (
-                    <div className="border-t border-border-grey pt-3">
-                      <input
-                        type="file"
-                        id={`replace-${img.id}`}
-                        className="hidden"
-                        accept="image/*"
-                        onChange={(e) => handleReplace(e, img.id)}
-                      />
-                      <label
-                        htmlFor={`replace-${img.id}`}
-                        className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-machine-orange/50 bg-machine-orange/5 px-3 py-2 text-xs font-bold text-machine-orange hover:bg-machine-orange/10"
-                      >
-                        <Upload className="h-3.5 w-3.5" />
-                        Replace hero image
-                      </label>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      <section className="mt-10 max-w-3xl" aria-label="Home page photos">
+        <AdminCollection
+          config={HOME_PHOTOS}
+          header={(add) => (
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="text-lg font-extrabold text-navy">Home page photos</h2>
+              {add}
+            </div>
+          )}
+        />
       </section>
-
-      {message && message !== 'Saving changes...' && !uploading && !addingHero && (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="fixed bottom-8 right-8 rounded-xl bg-navy px-6 py-3 text-white shadow-2xl"
-        >
-          {message}
-        </motion.div>
-      )}
-    </motion.div>
+    </>
   );
 }

@@ -2,25 +2,29 @@
 
 import { useState } from 'react';
 import SectionHeading from './SectionHeading';
+import VideoStill from './VideoStill';
 import WhatsAppIcon from './WhatsAppIcon';
 import { VideoLightbox } from './VideoLightbox';
 import { COMPANY } from '../constants';
 import { indianMobileDigitsForWaMe } from '../lib/indian-mobile-wa';
 import { cn } from '../lib/utils';
 import type { GalleryCardItem } from '@/src/lib/gallery-display';
-import { isGalleryVideoUrl } from '@/src/lib/gallery-media';
+import { isGalleryVideoUrl, lightPhoto } from '@/src/lib/gallery-media';
 
 type JobsGallerySectionProps = {
   items: GalleryCardItem[];
   settings?: { phone?: string } | null;
   /** Extra top padding when used below fixed navbar without hero */
   topPaddingClassName?: string;
+  /** 'h1' when the gallery is the whole page. */
+  headingAs?: 'h1' | 'h2';
 };
 
 export default function JobsGallerySection({
   items,
   settings,
   topPaddingClassName = '',
+  headingAs,
 }: JobsGallerySectionProps) {
   const phoneDigits = indianMobileDigitsForWaMe(settings?.phone ?? COMPANY.phone);
   const [videoLightbox, setVideoLightbox] = useState<{ src: string; title: string } | null>(null);
@@ -36,9 +40,9 @@ export default function JobsGallerySection({
     >
       <div className="mx-auto max-w-7xl">
         <SectionHeading
-          title="Jobs Gallery"
-          kicker="Product Gallery"
-          description="A glimpse of our precision-engineered components, custom fabricated parts, and high-quality machining work."
+          as={headingAs}
+          title="Job Work Gallery"
+          description="CNC, turning and milling job work, machined components and laser welding from our workshop in Ambad, Nashik."
           align="center"
         />
         <div className="mt-12 columns-1 gap-4 sm:columns-2 md:columns-3 lg:columns-4 sm:gap-5">
@@ -62,16 +66,10 @@ export default function JobsGallerySection({
                       className="block w-full cursor-pointer border-0 p-0 text-left"
                       aria-label={`Play video: ${item.title}`}
                     >
-                      <video
-                        className="pointer-events-none block h-auto w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      <VideoStill
                         src={item.imageUrl}
                         title={item.title}
-                        aria-hidden
-                        muted
-                        loop
-                        playsInline
-                        autoPlay
-                        preload="metadata"
+                        className="pointer-events-none block h-auto w-full object-cover"
                       />
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/20 to-transparent opacity-90 transition-opacity group-hover:opacity-100" />
                     </button>
@@ -83,7 +81,7 @@ export default function JobsGallerySection({
                       aria-label={`View image: ${item.title}`}
                     >
                       <img
-                        src={item.imageUrl}
+                        src={lightPhoto(item.imageUrl, 'c_limit,w_800')}
                         alt={item.title}
                         className="block h-auto w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         loading="lazy"

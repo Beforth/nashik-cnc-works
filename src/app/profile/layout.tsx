@@ -1,19 +1,22 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { COMPANY } from '@/src/constants';
-import { getProfileCmsBundle } from '@/src/lib/cms-cache';
+import { Poppins } from 'next/font/google';
 import './profile-card.css';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { settings: s } = await getProfileCmsBundle();
-  const title = s?.companyName?.trim() || COMPANY.siteFullName;
-  const gst = s?.gstin?.trim() || COMPANY.gstin;
-  return {
-    title,
-    description: `${title} — job work, machined components, turning, milling & CNC. GST ${gst}.`,
-  };
-}
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-poppins',
+});
+
+export const metadata: Metadata = {
+  title: 'Digital Business Card',
+  description:
+    'Call, WhatsApp, get directions or send an enquiry to Karan Engineers & Fabrication: CNC, turning and milling job work in MIDC Ambad, Nashik.',
+  alternates: { canonical: '/profile' },
+};
 
 export default function ProfileLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <div className={poppins.variable}>{children}</div>;
 }

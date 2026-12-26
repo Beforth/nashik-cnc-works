@@ -12,8 +12,7 @@ const HowItWorks = () => {
     <section id="process" className="py-24 px-4 bg-white overflow-hidden">
       <div className="max-w-7xl mx-auto">
         <SectionHeading
-          title="Process"
-          kicker="Our Workflow"
+          title="How Job Work Orders Run"
           description="A streamlined 4-step precision workflow ensuring clarity and quality from initial enquiry to final component delivery."
           align="center"
         />

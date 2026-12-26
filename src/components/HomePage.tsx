@@ -1,11 +1,8 @@
 'use client';
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
 
-import {
-  CITIES,
-  INDUSTRIES,
-} from '../constants';
+import { INDUSTRIES } from '../constants';
 
 import Navbar from './Navbar';
 import Hero from './Hero';
@@ -24,7 +21,6 @@ import { getServiceIcon } from '@/src/lib/service-icons';
 import { getMergedGalleryItems } from '@/src/lib/gallery-display';
 
 interface HomePageProps {
-  slug?: string;
   settings?: any;
   heroImages?: any[];
   services?: any[];
@@ -33,30 +29,14 @@ interface HomePageProps {
   industryItems?: any[];
 }
 
-const HomePage = ({ slug, settings, heroImages, services, galleryItems, infrastructureItems, industryItems }: HomePageProps) => {
-  // Find city based on slug or default to Nashik
-  const city = CITIES.find(c => c.slug === slug) || CITIES[0];
-  const prevSlugRef = useRef<string | undefined>(undefined);
-
+const HomePage = ({ settings, heroImages, services, galleryItems, infrastructureItems, industryItems }: HomePageProps) => {
   const displayGalleryItems = getMergedGalleryItems(galleryItems);
   const displayIndustries = industryItems?.length ? industryItems : INDUSTRIES;
 
-  /** Scroll to top only when switching city (client nav), not on full refresh — keeps hash/scroll position. */
-  useEffect(() => {
-    if (prevSlugRef.current === undefined) {
-      prevSlugRef.current = slug;
-      return;
-    }
-    if (prevSlugRef.current !== slug) {
-      window.scrollTo(0, 0);
-      prevSlugRef.current = slug;
-    }
-  }, [slug]);
-
   return (
     <div className="min-h-screen">
-      <Navbar settings={settings} homeHref={slug ? `/${slug}` : '/'} />
-      <Hero city={city} settings={settings} heroImages={heroImages} />
+      <Navbar settings={settings} />
+      <Hero settings={settings} heroImages={heroImages} />
 
 
 
@@ -68,8 +48,7 @@ const HomePage = ({ slug, settings, heroImages, services, galleryItems, infrastr
         <div className="absolute top-0 right-0 w-64 h-64 bg-machine-orange/10 rounded-full -mr-32 -mt-32 blur-3xl" />
         <div className="max-w-7xl mx-auto relative z-10">
           <SectionHeading
-            title="Industries"
-            kicker="Sectors We Serve"
+            title="Industries We Serve"
             description="Our precision components are trusted by leading companies across various high-growth industrial sectors."
             align="center"
             light
@@ -102,8 +81,8 @@ const HomePage = ({ slug, settings, heroImages, services, galleryItems, infrastr
 
       <FeedbackSection />
 
-      <EnquiryForm />
-      <Footer />
+      <EnquiryForm settings={settings} />
+      <Footer settings={settings} />
       <StickyActions />
     </div>
   );

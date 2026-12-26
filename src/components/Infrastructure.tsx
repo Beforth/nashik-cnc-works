@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Settings, ShieldCheck, Zap, X } from 'lucide-react';
 import SectionHeading from './SectionHeading';
 import { MACHINES, INDIA_MART_IMAGES } from '../constants';
+import { lightPhoto } from '@/src/lib/gallery-media';
 import { getServiceIcon } from '@/src/lib/service-icons';
 
 const FALLBACK_MACHINES = MACHINES.map((m, i) => ({
@@ -47,8 +48,7 @@ export default function Infrastructure({ items }: { items?: any[] }) {
       
       <div className="max-w-7xl mx-auto relative z-10">
         <SectionHeading
-          title="Infrastructure"
-          kicker="Advanced Machine Shop"
+          title="Our Machines in Ambad, Nashik"
           description="Equipped with heavy-duty machinery to handle complex geometries and large-scale production runs with absolute consistency."
           align="center"
           className="mb-16"
@@ -76,9 +76,9 @@ export default function Infrastructure({ items }: { items?: any[] }) {
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-1">
-                      <h4 className={`text-lg font-black tracking-tight ${isActive ? 'text-white' : 'text-navy'}`}>
+                      <h3 className={`text-lg font-black tracking-tight ${isActive ? 'text-white' : 'text-navy'}`}>
                         {m.name.replace(' job work', '').replace(' supply', '')}
-                      </h4>
+                      </h3>
                       {isActive && (
                         <motion.div
                           layoutId="active-dot"
@@ -133,8 +133,9 @@ export default function Infrastructure({ items }: { items?: any[] }) {
                     {displayItems[activeIndex].imageUrl && (
                       <>
                         <img
-                          src={displayItems[activeIndex].imageUrl}
-                          alt=""
+                          src={lightPhoto(displayItems[activeIndex].imageUrl, 'c_limit,w_1200')}
+                          alt={displayItems[activeIndex].name}
+                          loading="lazy"
                           className="pointer-events-none h-full w-full object-cover"
                           draggable={false}
                         />
@@ -161,9 +162,9 @@ export default function Infrastructure({ items }: { items?: any[] }) {
                             Technical Specification
                           </span>
                         </div>
-                        <h3 className="mb-2 text-2xl font-black uppercase tracking-tighter text-white">
+                        <p className="mb-2 text-2xl font-black uppercase tracking-tighter text-white">
                           {displayItems[activeIndex].name}
-                        </h3>
+                        </p>
                         <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-white/60">
                           <span className="flex items-center gap-1.5">
                             <ShieldCheck size={14} className="text-machine-orange" /> HIGH PRECISION

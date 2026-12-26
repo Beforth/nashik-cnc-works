@@ -1,220 +1,136 @@
 'use client';
 
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { AlertCircle } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, CircleAlert, X } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
+import { Button, useModal } from '@/src/components/admin/ui';
 
-export type AdminConfirmOptions = {
-  title?: string;
+type ConfirmOptions = {
+  title: string;
   message: string;
-  confirmText?: string;
+  /** Names the action, e.g. "Delete service". */
+  confirmText: string;
   cancelText?: string;
-  /** Default danger (red) for destructive actions. */
-  variant?: 'danger' | 'neutral';
 };
 
+type Toast = { id: number; text: string; tone: 'success' | 'error' };
+
 type AdminDialogContextValue = {
-  alert: (message: string, title?: string) => Promise<void>;
-  confirm: (options: string | AdminConfirmOptions) => Promise<boolean>;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+  toast: (text: string, tone?: Toast['tone']) => void;
 };
 
 const AdminDialogContext = createContext<AdminDialogContextValue | null>(null);
 
 export function useAdminDialogs(): AdminDialogContextValue {
   const ctx = useContext(AdminDialogContext);
-  if (!ctx) {
-    throw new Error('useAdminDialogs must be used within AdminDialogProvider');
-  }
+  if (!ctx) throw new Error('useAdminDialogs must be used within AdminDialogProvider');
   return ctx;
 }
 
-type AlertState = { title?: string; message: string } | null;
-type ConfirmState = AdminConfirmOptions | null;
+type Pending = ConfirmOptions & { resolve: (ok: boolean) => void };
+
+/** Native modal <dialog>: the browser traps focus, handles Escape and stacks it above an open Drawer. */
+function ConfirmDialog({ pending, onDone }: { pending: Pending; onDone: (ok: boolean) => void }) {
+  const ref = useModal();
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="admin-confirm-title"
+      aria-describedby="admin-confirm-text"
+      onCancel={(e) => {
+        e.preventDefault();
+        onDone(false);
+      }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onDone(false);
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white p-0 text-navy shadow-2xl backdrop:bg-navy/50"
+    >
+      <div className="p-5">
+        <h2 id="admin-confirm-title" className="text-lg font-extrabold">
+          {pending.title}
+        </h2>
+        <p id="admin-confirm-text" className="mt-2 text-sm leading-relaxed text-muted-grey">
+          {pending.message}
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button onClick={() => onDone(false)}>{pending.cancelText ?? 'Cancel'}</Button>
+          <Button variant="danger" onClick={() => onDone(true)}>
+            {pending.confirmText}
+          </Button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
 
 export function AdminDialogProvider({ children }: { children: React.ReactNode }) {
-  const [alertOpen, setAlertOpen] = useState(false);
-  const [alertState, setAlertState] = useState<AlertState>(null);
-  const alertResolveRef = useRef<(() => void) | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const nextToastId = useRef(0);
 
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [confirmState, setConfirmState] = useState<ConfirmState>(null);
-  const confirmResolveRef = useRef<((v: boolean) => void) | null>(null);
-
-  const alertFn = useCallback((message: string, title?: string) => {
-    return new Promise<void>((resolve) => {
-      alertResolveRef.current = resolve;
-      setAlertState({ message, title });
-      setAlertOpen(true);
-    });
-  }, []);
-
-  const closeAlert = useCallback(() => {
-    setAlertOpen(false);
-    alertResolveRef.current?.();
-    alertResolveRef.current = null;
-    setAlertState(null);
-  }, []);
-
-  const confirmFn = useCallback((options: string | AdminConfirmOptions) => {
-    const o: AdminConfirmOptions = typeof options === 'string' ? { message: options } : options;
-    return new Promise<boolean>((resolve) => {
-      confirmResolveRef.current = resolve;
-      setConfirmState({
-        title: o.title,
-        message: o.message,
-        confirmText: o.confirmText ?? 'Confirm',
-        cancelText: o.cancelText ?? 'Cancel',
-        variant: o.variant ?? 'danger',
-      });
-      setConfirmOpen(true);
-    });
-  }, []);
-
-  const finishConfirm = useCallback((ok: boolean) => {
-    setConfirmOpen(false);
-    setConfirmState(null);
-    confirmResolveRef.current?.(ok);
-    confirmResolveRef.current = null;
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (confirmOpen) finishConfirm(false);
-      else if (alertOpen) closeAlert();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [alertOpen, confirmOpen, closeAlert, finishConfirm]);
-
-  const value = useMemo(
-    () => ({
-      alert: alertFn,
-      confirm: confirmFn,
-    }),
-    [alertFn, confirmFn],
+  const confirm = useCallback(
+    (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => setPending({ ...options, resolve })),
+    [],
   );
 
-  const overlay = (
-    <AnimatePresence>
-      {alertOpen && alertState ? (
-        <motion.div
-          key="admin-alert"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="admin-alert-title"
-          aria-describedby="admin-alert-desc"
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-navy/50 p-4 backdrop-blur-sm"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeAlert();
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: 4 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-md rounded-2xl border border-border-grey bg-white p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-machine-orange/15 text-machine-orange">
-                <AlertCircle className="h-5 w-5" aria-hidden />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 id="admin-alert-title" className="text-lg font-black text-navy">
-                  {alertState.title ?? 'Notice'}
-                </h2>
-                <p id="admin-alert-desc" className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-grey">
-                  {alertState.message}
-                </p>
-              </div>
-            </div>
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={closeAlert}
-                className="rounded-xl bg-navy px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
-              >
-                OK
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      ) : null}
-      {confirmOpen && confirmState ? (
-        <motion.div
-          key="admin-confirm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="admin-confirm-title"
-          aria-describedby="admin-confirm-desc"
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-navy/50 p-4 backdrop-blur-sm"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) finishConfirm(false);
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: 4 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-md rounded-2xl border border-border-grey bg-white p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="admin-confirm-title" className="text-lg font-black text-navy">
-              {confirmState.title ?? 'Please confirm'}
-            </h2>
-            <p id="admin-confirm-desc" className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-grey">
-              {confirmState.message}
-            </p>
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => finishConfirm(false)}
-                className="rounded-xl border border-border-grey bg-white px-5 py-2.5 text-sm font-bold text-navy hover:bg-bg-cloud"
-              >
-                {confirmState.cancelText}
-              </button>
-              <button
-                type="button"
-                onClick={() => finishConfirm(true)}
-                className={cn(
-                  'rounded-xl px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90',
-                  confirmState.variant === 'danger' ? 'bg-red-600' : 'bg-navy',
-                )}
-              >
-                {confirmState.confirmText}
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+  const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+
+  const toast = useCallback(
+    (text: string, tone: Toast['tone'] = 'success') => {
+      const id = nextToastId.current++;
+      setToasts((t) => [...t.slice(-2), { id, text, tone }]);
+      window.setTimeout(() => dismiss(id), tone === 'error' ? 10_000 : 4_000);
+    },
+    [dismiss],
   );
+
+  const value = useMemo(() => ({ confirm, toast }), [confirm, toast]);
 
   return (
     <AdminDialogContext.Provider value={value}>
       {children}
-      {typeof document !== 'undefined' ? createPortal(overlay, document.body) : null}
+      {pending ? (
+        <ConfirmDialog
+          pending={pending}
+          onDone={(ok) => {
+            setPending(null);
+            pending.resolve(ok);
+          }}
+        />
+      ) : null}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex flex-col items-center gap-2 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:items-end"
+      >
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={cn(
+              'pointer-events-auto flex max-w-md items-center gap-2 rounded-lg py-1 pl-4 pr-1 text-sm font-semibold text-white shadow-xl',
+              t.tone === 'error' ? 'bg-red-700' : 'bg-navy',
+            )}
+          >
+            {t.tone === 'error' ? (
+              <CircleAlert className="h-4 w-4 shrink-0" aria-hidden />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+            )}
+            <span className="py-2">{t.text}</span>
+            <button
+              type="button"
+              onClick={() => dismiss(t.id)}
+              aria-label="Dismiss message"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md hover:bg-white/15"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        ))}
+      </div>
     </AdminDialogContext.Provider>
   );
 }

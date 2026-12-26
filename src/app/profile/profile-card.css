@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 .vcard-scope {
   --orange: #E65C00;
   --orange-dark: #b34700;
@@ -11,7 +10,7 @@
   --white: #fff;
   --radius: 10px;
   --shadow: 0 2px 12px rgba(230,92,0,0.10);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-poppins), sans-serif;
   background: #f5f5f5;
   color: var(--text);
   min-height: 100vh;
@@ -39,7 +38,7 @@
 
   /* ── ACTION BUTTONS ── */
   .vcard-scope .actions{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-bottom:1px solid var(--border)}
-  .vcard-scope .act-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;text-decoration:none;color:var(--text);cursor:pointer;background:#fff;border:none;font-family:'Poppins',sans-serif;transition:background 0.15s}
+  .vcard-scope .act-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;text-decoration:none;color:var(--text);cursor:pointer;background:#fff;border:none;font-family:var(--font-poppins),sans-serif;transition:background 0.15s}
   .vcard-scope .act-btn:hover{background:var(--orange-pale)}
   .vcard-scope .act-btn:not(:last-child){border-right:1px solid var(--border)}
   .vcard-scope .act-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--orange-light)}
@@ -104,20 +103,20 @@
   .vcard-scope .rating-row{display:flex;gap:8px;flex-wrap:wrap}
   .vcard-scope .rating-opt{padding:6px 14px;border:1.5px solid var(--border);border-radius:20px;font-size:12px;font-weight:500;color:var(--subtext);cursor:pointer;transition:all 0.15s;background:#fff;font-family:inherit;-webkit-appearance:none;appearance:none}
   .vcard-scope .rating-opt:hover, .vcard-scope .rating-opt.active{background:var(--orange);color:#fff;border-color:var(--orange)}
-  .vcard-scope .fb-input{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:'Poppins',sans-serif;outline:none;resize:vertical;min-height:80px;width:100%;transition:border 0.15s}
+  .vcard-scope .fb-input{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--font-poppins),sans-serif;outline:none;resize:vertical;min-height:80px;width:100%;transition:border 0.15s}
   .vcard-scope .fb-input:focus{border-color:var(--orange)}
-  .vcard-scope .fb-name{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:'Poppins',sans-serif;outline:none;width:100%;transition:border 0.15s}
+  .vcard-scope .fb-name{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--font-poppins),sans-serif;outline:none;width:100%;transition:border 0.15s}
   .vcard-scope .fb-name:focus{border-color:var(--orange)}
-  .vcard-scope .fb-submit{padding:11px;background:var(--orange);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;transition:background 0.15s}
+  .vcard-scope .fb-submit{padding:11px;background:var(--orange);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font-poppins),sans-serif;transition:background 0.15s}
   .vcard-scope .fb-submit:hover{background:var(--orange-dark)}
   .vcard-scope .fb-success{display:none;background:#fff3ec;border:1px solid var(--orange);color:var(--orange-dark);padding:10px 14px;border-radius:8px;font-size:13px;font-weight:500}
 
   /* ── ENQUIRY FORM ── */
   .vcard-scope .enq-form{display:flex;flex-direction:column;gap:10px}
-  .vcard-scope .enq-form input, .vcard-scope .enq-form textarea, .vcard-scope .enq-form select{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:'Poppins',sans-serif;outline:none;width:100%;transition:border 0.15s;background:#fff;color:var(--text)}
+  .vcard-scope .enq-form input, .vcard-scope .enq-form textarea, .vcard-scope .enq-form select{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--font-poppins),sans-serif;outline:none;width:100%;transition:border 0.15s;background:#fff;color:var(--text)}
   .vcard-scope .enq-form input:focus, .vcard-scope .enq-form textarea:focus, .vcard-scope .enq-form select:focus{border-color:var(--orange)}
   .vcard-scope .enq-form textarea{min-height:80px;resize:vertical}
-  .vcard-scope .enq-submit{padding:12px;background:var(--orange);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;transition:background 0.15s}
+  .vcard-scope .enq-submit{padding:12px;background:var(--orange);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font-poppins),sans-serif;transition:background 0.15s}
   .vcard-scope .enq-submit:hover{background:var(--orange-dark)}
   .vcard-scope .enq-submit:disabled{opacity:0.65;cursor:not-allowed}
   .vcard-scope .enq-error{margin:0;background:#fef2f2;border:1px solid #f87171;color:#b91c1c;padding:10px 14px;border-radius:8px;font-size:13px;font-weight:500}
@@ -128,7 +127,7 @@
   /* ── SHARE ── */
   .vcard-scope .share-url-box{background:var(--orange-pale);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--subtext);word-break:break-all;margin-bottom:12px}
   .vcard-scope .share-btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-  .vcard-scope .share-btn{flex:1;min-width:130px;padding:10px;text-align:center;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:'Poppins',sans-serif;transition:all 0.15s;text-decoration:none;display:inline-block}
+  .vcard-scope .share-btn{flex:1;min-width:130px;padding:10px;text-align:center;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:var(--font-poppins),sans-serif;transition:all 0.15s;text-decoration:none;display:inline-block}
   .vcard-scope .share-btn-primary{background:var(--orange);color:#fff}
   .vcard-scope .share-btn-primary:hover{background:var(--orange-dark)}
   .vcard-scope .share-btn-outline{background:#fff;color:var(--orange);border:1.5px solid var(--orange)}
@@ -138,9 +137,9 @@
   .vcard-scope .qr-label{font-size:12px;color:var(--subtext);margin-top:8px}
   .vcard-scope .whatsapp-share{display:flex;gap:8px;align-items:center;margin-top:14px}
   .vcard-scope .wa-prefix{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;width:70px;text-align:center;color:var(--subtext)}
-  .vcard-scope .wa-input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:'Poppins',sans-serif;outline:none}
+  .vcard-scope .wa-input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--font-poppins),sans-serif;outline:none}
   .vcard-scope .wa-input:focus{border-color:var(--orange)}
-  .vcard-scope .wa-send{padding:10px 16px;background:#25D366;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif}
+  .vcard-scope .wa-send{padding:10px 16px;background:#25D366;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font-poppins),sans-serif}
 
   /* ── BOTTOM NAV ── */
   .vcard-scope .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid var(--border);display:flex;overflow-x:auto;z-index:100;box-shadow:0 -2px 12px rgba(0,0,0,0.08)}

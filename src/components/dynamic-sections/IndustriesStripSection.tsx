@@ -28,7 +28,6 @@ export default function IndustriesStripSection({ industryItems }: IndustriesStri
       <div className="relative z-10 mx-auto max-w-7xl">
         <SectionHeading
           title="Industries"
-          kicker="Sectors We Serve"
           description="Our precision components are trusted by leading companies across various high-growth industrial sectors."
           align="center"
           light

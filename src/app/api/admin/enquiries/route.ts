@@ -25,6 +25,18 @@ export async function GET(req: Request) {
   }
 
   const { searchParams } = new URL(req.url);
+
+  // One enquiry, for links to it from outside the current list page.
+  const id = searchParams.get('id');
+  if (id) {
+    try {
+      return NextResponse.json({ item: await prisma.enquiry.findUnique({ where: { id } }) });
+    } catch (e) {
+      console.error('[GET /api/admin/enquiries?id]', e);
+      return NextResponse.json({ error: 'Failed to load the enquiry' }, { status: 500 });
+    }
+  }
+
   const page = parsePage(searchParams.get('page'));
   const pageSize = parsePageSize(searchParams.get('pageSize'));
   const statusParam = searchParams.get('status');

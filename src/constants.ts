@@ -13,13 +13,8 @@ import {
   Dna 
 } from 'lucide-react';
 
-export interface CityData {
-  id: string;
-  name: string;
-  slug: string;
-  title: string;
-  description: string;
-}
+/** The address Vercel serves; the bare domain redirects here. Used for canonical URLs, sitemap and structured data. */
+export const SITE_URL = 'https://www.cncmachiningnashik.com';
 
 /** Sourced from IndiaMART profile: https://www.indiamart.com/dinesh-eng/ */
 export const COMPANY = {
@@ -35,7 +30,7 @@ export const COMPANY = {
   phone: '9423928362',
   phoneFormatted: '+91 94239 28362',
   /** Hero / contact line (display format) */
-  contactPhoneDisplay: '+91-9423928362',
+  contactPhoneDisplay: '+91 94239 28362',
   contactName: 'Mr. Dinesh Khairnar',
   /** Legal / website title (admin, emails, enquiry records). Matches public metadata. */
   siteFullName: 'Karan Engineers & Fabrication, Nashik',
@@ -174,40 +169,8 @@ export const HSN_CODES: { code: string; description: string }[] = [
   },
 ];
 
-export const CITIES: CityData[] = [
-  {
-    id: 'nashik',
-    name: 'Nashik',
-    slug: 'cnc-job-work-nashik',
-    title: 'Job Work & Machined Components in Nashik',
-    description:
-      'Karan Engineers & Fabrication, Nashik — service provider of turning, milling, and CNC machine job work; machined components for power sector, automobile industry, CNC turned parts, bush, and more.',
-  },
-  {
-    id: 'pune',
-    name: 'Pune',
-    slug: 'cnc-job-work-pune',
-    title: 'Job Work & Machined Components for Pune',
-    description:
-      'Precision job work and machined components supplied to engineering and manufacturing customers across Pune and western Maharashtra.',
-  },
-  {
-    id: 'mumbai',
-    name: 'Mumbai',
-    slug: 'cnc-job-work-mumbai',
-    title: 'Job Work & Machined Components for Mumbai',
-    description:
-      'Reliable machining and fabricated components for industrial buyers in the Mumbai region.',
-  },
-  {
-    id: 'aurangabad',
-    name: 'Aurangabad',
-    slug: 'vmc-job-work-aurangabad',
-    title: 'Job Work & Machined Components for Aurangabad',
-    description:
-      'Turning, milling, CNC job work and machined parts for Aurangabad’s industrial and automotive supply chain.',
-  },
-];
+/** Cities the shop takes work from. Names only: near-identical city pages count as spam for Google. */
+export const SERVICE_AREAS = ['Nashik', 'Pune', 'Mumbai', 'Aurangabad'] as const;
 
 /** Public shape matches API / DB; `image` is image URL (alias for older name in codebase). */
 export const SERVICES = [
