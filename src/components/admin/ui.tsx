@@ -186,7 +186,16 @@ export function Badge({ tone, children }: { tone: BadgeTone; children: React.Rea
   );
 }
 
-export function MediaThumb({ src, className }: { src?: string | null; className?: string }) {
+export function MediaThumb({
+  src,
+  plain = false,
+  className,
+}: {
+  src?: string | null;
+  /** Without the small video sign, for places that draw their own. */
+  plain?: boolean;
+  className?: string;
+}) {
   const box = cn('relative block shrink-0 overflow-hidden bg-bg-steel', className);
   if (!src) {
     return (
@@ -207,13 +216,14 @@ export function MediaThumb({ src, className }: { src?: string | null; className?
           key={thumbnail}
           src={thumbnail}
           alt=""
+          draggable={false}
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={(e) => e.currentTarget.classList.add('invisible')}
           className="h-full w-full object-cover"
         />
       )}
-      {isVideo ? (
+      {isVideo && !plain ? (
         <span className="absolute left-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-navy/80 text-white">
           <Play className="h-3 w-3 fill-current" aria-hidden />
           <span className="sr-only">Video</span>
@@ -296,7 +306,9 @@ export function Drawer({
           <X className="h-5 w-5" aria-hidden />
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+      <div data-drawer-body className="flex-1 overflow-y-auto overscroll-contain p-5">
+        {children}
+      </div>
       {footer ? (
         <div className="border-t border-border-grey px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {footer}

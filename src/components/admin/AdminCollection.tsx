@@ -2,24 +2,25 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowDownUp, ChevronRight, Play, Plus, Upload } from 'lucide-react';
 import { adminFetch, errorText, uploadMedia } from '@/src/lib/admin-api';
-import { closeInAdmin, goToAdmin } from '@/src/lib/admin-nav';
+import { goToAdmin } from '@/src/lib/admin-nav';
+import { isGalleryVideoUrl } from '@/src/lib/gallery-media';
 import { getServiceIcon } from '@/src/lib/service-icons';
 import { cn } from '@/src/lib/utils';
 import { useAdminDialogs } from '@/src/components/admin/AdminDialogProvider';
+import OrderPanel from '@/src/components/admin/OrderPanel';
+import { usePanel } from '@/src/components/admin/usePanel';
 import {
   Button,
   Drawer,
   EmptyState,
   ErrorState,
   Field,
-  IconButton,
   IconPicker,
   MediaPreview,
   MediaThumb,
   SkeletonRows,
-  buttonClass,
   cardClass,
   inputClass,
   useUnsavedWarning,
@@ -31,11 +32,11 @@ type Draft = Record<string, string>;
 type CollectionField = {
   key: string;
   label: string;
-  type?: 'text' | 'textarea' | 'url' | 'icon';
+  type?: 'text' | 'textarea' | 'icon';
   hint?: string;
   placeholder?: string;
   optional?: boolean;
-  /** Offer values already used by other items, to keep spelling consistent. */
+  /** Offer values already used by other items as buttons, so nobody has to type them again. */
   suggest?: boolean;
 };
 
@@ -70,10 +71,6 @@ const str = (item: Item | null, key: string) => {
 };
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-/**
- * `wanted` is false once the URL no longer asks for this panel (Back was pressed, or we closed it).
- * Every way of closing goes through that one signal; `onClosed` then unmounts the panel.
- */
 function Editor({
   config,
   item,
@@ -92,8 +89,10 @@ function Editor({
   /** Resolves to false if the user changed their mind; rejects if deleting failed. */
   onDelete: (item: Item) => Promise<boolean>;
 }) {
-  const { confirm } = useAdminDialogs();
   const { media, fields, noun } = config;
+  /** "photo", "video", or both while nothing is chosen yet. */
+  const mediaWord = (src: string) =>
+    !src ? media!.accepts : isGalleryVideoUrl(src) ? 'video' : 'photo';
   const formId = React.useId();
 
   const initial = useMemo(() => {
@@ -109,10 +108,6 @@ function Editor({
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const upload = useRef<AbortController | null>(null);
-  const done = useRef(false);
-  const asking = useRef(false);
-  const stillWanted = useRef(wanted); // for code that runs after an await
-  stillWanted.current = wanted;
 
   const uploading = progress !== null;
   const dirty = uploading || Object.keys(draft).some((k) => draft[k] !== initial[k]);
@@ -121,37 +116,15 @@ function Editor({
 
   const set = (key: string, value: string) => setDraft((d) => ({ ...d, [key]: value }));
 
-  function finish() {
-    done.current = true;
-    if (stillWanted.current) closeInAdmin(config.tab);
-    else onClosed();
-  }
-
-  async function requestClose() {
-    if (saving || asking.current) return;
-    if (dirty) {
-      asking.current = true;
-      const discard = await confirm({
-        title: uploading ? 'Stop the upload?' : 'Discard your changes?',
-        message: 'Nothing has been saved yet. What you entered here will be lost.',
-        confirmText: uploading ? 'Stop and close' : 'Discard changes',
-        cancelText: 'Keep editing',
-      });
-      asking.current = false;
-      if (!discard) {
-        if (!stillWanted.current) goToAdmin(config.tab, item?.id ?? 'new'); // Back was pressed: undo it
-        return;
-      }
-    }
-    finish();
-  }
-
-  useEffect(() => {
-    if (wanted) return;
-    if (done.current) onClosed();
-    else void requestClose();
-    // Only when the URL changes or a save ends, not on every keystroke.
-  }, [wanted, saving]);
+  const { finish, requestClose } = usePanel({
+    tab: config.tab,
+    open: item?.id ?? 'new',
+    wanted,
+    dirty,
+    busy: saving,
+    question: uploading ? { title: 'Stop the upload?', confirmText: 'Stop and close' } : undefined,
+    onClosed,
+  });
 
   async function chooseFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -210,7 +183,7 @@ function Editor({
 
   return (
     <Drawer
-      title={item ? `Edit ${noun}` : `Add ${noun}`}
+      title={item ? `Edit ${nameOf(config, item)}` : `Add ${noun}`}
       onClose={() => void requestClose()}
       footer={
         <>
@@ -239,7 +212,7 @@ function Editor({
         <fieldset disabled={saving} className="space-y-5">
         {media ? (
           <div>
-            <p className="mb-1.5 text-sm font-bold text-navy">{capital(media.accepts)}</p>
+            <p className="mb-1.5 text-sm font-bold text-navy">{capital(mediaWord(draft[media.key]))}</p>
             {draft[media.key] ? <MediaPreview src={draft[media.key]} /> : null}
             {uploading ? (
               <div className={cn('mt-3', !draft[media.key] && 'rounded-lg border-2 border-dashed border-border-grey p-5')}>
@@ -263,7 +236,7 @@ function Editor({
                   )}
                 >
                   <Upload className="h-4 w-4" aria-hidden />
-                  {draft[media.key] ? `Change ${media.accepts}` : `Choose ${media.accepts}`}
+                  {draft[media.key] ? `Change ${mediaWord(draft[media.key])}` : `Choose ${media.accepts}`}
                 </label>
                 <p className="mt-1.5 text-[13px] text-muted-grey">
                   Photos up to 10 MB{media.accepts === 'photo' ? '' : ', videos up to 100 MB'}.
@@ -284,22 +257,31 @@ function Editor({
             placeholder: f.placeholder,
             onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(f.key, e.target.value),
           };
-          const listId = f.suggest ? `${formId}-${f.key}` : undefined;
           return (
-            <Field key={f.key} label={f.label} hint={f.hint} optional={f.optional}>
-              {f.type === 'textarea' ? (
-                <textarea rows={4} {...shared} className={cn(inputClass, 'field-sizing-content min-h-24')} />
-              ) : (
-                <input type={f.type ?? 'text'} list={listId} {...shared} />
-              )}
-              {listId ? (
-                <datalist id={listId}>
-                  {[...new Set(items.map((i) => str(i, f.key)).filter(Boolean))].map((v) => (
-                    <option key={v} value={v} />
+            <div key={f.key}>
+              <Field label={f.label} hint={f.hint} optional={f.optional}>
+                {f.type === 'textarea' ? (
+                  <textarea rows={4} {...shared} className={cn(inputClass, 'field-sizing-content min-h-24')} />
+                ) : (
+                  <input type={f.type ?? 'text'} {...shared} />
+                )}
+              </Field>
+              {f.suggest ? (
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Used before: ${f.label}`}>
+                  {mostUsed(items, f.key).map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={draft[f.key] === v}
+                      onClick={() => set(f.key, v)}
+                      className="min-h-9 cursor-pointer rounded-full border border-border-grey bg-bg-cloud px-3 text-[13px] font-semibold text-navy hover:bg-bg-steel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-machine-orange aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white"
+                    >
+                      {v}
+                    </button>
                   ))}
-                </datalist>
+                </div>
               ) : null}
-            </Field>
+            </div>
           );
         })}
         </fieldset>
@@ -308,8 +290,55 @@ function Editor({
   );
 }
 
+/** Up to 6 values other items use, most used first; "Job work" and "Job Work" count as one. */
+function mostUsed(items: Item[], key: string): string[] {
+  const uses = new Map<string, { value: string; count: number }>();
+  for (const item of items) {
+    const value = str(item, key).replace(/\s+/g, ' ').trim();
+    if (!value) continue;
+    const seen = uses.get(value.toLowerCase());
+    if (seen) seen.count++;
+    else uses.set(value.toLowerCase(), { value, count: 1 });
+  }
+  return [...uses.values()].sort((a, b) => b.count - a.count).slice(0, 6).map((u) => u.value);
+}
+
 function itemUrl(config: CollectionConfig, id: string): string {
   return config.itemUrl?.(id) ?? `${config.endpoint}?id=${encodeURIComponent(id)}`;
+}
+
+/** What to call this item: in a mixed list, "photo" or "video" instead of the general name. */
+function nameOf(config: CollectionConfig, item: Item | null): string {
+  if (!item || config.media?.accepts !== 'photo or video') return config.noun;
+  return isGalleryVideoUrl(str(item, config.media.key)) ? 'video' : 'photo';
+}
+
+const article = (noun: string) => `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
+
+/** The item's photo, or its icon for lists without photos. */
+function Picture({ item, config, className }: { item: Item; config: CollectionConfig; className: string }) {
+  if (config.media) {
+    const src = str(item, config.media.key);
+    return (
+      <span className="relative shrink-0">
+        <MediaThumb plain src={src} className={cn('rounded-lg', className)} />
+        {isGalleryVideoUrl(src) ? (
+          <span className="absolute bottom-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-navy">
+            <Play className="h-2.5 w-2.5 fill-current" aria-hidden />
+            <span className="sr-only">Video</span>
+          </span>
+        ) : null}
+      </span>
+    );
+  }
+  const iconKey = config.fields.find((f) => f.type === 'icon')?.key;
+  if (!iconKey) return null;
+  const Icon = getServiceIcon(str(item, iconKey));
+  return (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-bg-steel text-navy">
+      <Icon className="h-5 w-5" aria-hidden />
+    </span>
+  );
 }
 
 /**
@@ -326,11 +355,9 @@ export default function AdminCollection({
   const { confirm, toast } = useAdminDialogs();
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [savingOrder, setSavingOrder] = useState(false);
-  useUnsavedWarning(savingOrder);
 
-  const { noun, plural, titleKey, subtitleKey, media, layout = 'rows' } = config;
-  const iconKey = media ? undefined : config.fields.find((f) => f.type === 'icon')?.key;
+  const { noun, plural, titleKey, subtitleKey, media } = config;
+  const tiles = config.layout === 'tiles';
 
   const load = useCallback(async () => {
     setError(null);
@@ -347,52 +374,39 @@ export default function AdminCollection({
     void load();
   }, [load]);
 
-  // The URL says what should be open (an item id or "new"); `editing` is what is on screen. They differ
+  // The URL says what should be open (an item id, "new" or "order"); `editing` is what is on screen. They differ
   // only while the panel asks about unsaved changes after Back was pressed.
   const params = useSearchParams();
   const openId = params.get('tab') === config.tab ? params.get('open') : null;
   const [editing, setEditing] = useState<string | null>(null);
   const editingItem = items?.find((i) => i.id === editing) ?? null;
-  if (!editing && openId && (openId === 'new' ? items : items?.some((i) => i.id === openId))) setEditing(openId);
-  if (editing && editing !== 'new' && !editingItem) setEditing(null); // it was deleted
+  const isScreen = (id: string | null) => id === 'new' || id === 'order';
+  if (!editing && openId && items && (isScreen(openId) || items.some((i) => i.id === openId))) setEditing(openId);
+  if (editing && !isScreen(editing) && !editingItem) setEditing(null); // it was deleted
 
-  async function moveTo(item: Item, position: number) {
-    if (!items) return;
-    const next = items.filter((i) => i.id !== item.id);
-    next.splice(position, 0, item);
-    setItems(next);
-    setSavingOrder(true);
-    try {
-      await adminFetch('/api/admin/order', {
-        method: 'PUT',
-        body: { list: config.orderList, ids: next.map((i) => i.id) },
-      });
-      toast('Order saved.');
-    } catch (e) {
-      setItems(items);
-      toast(`Order not saved. ${errorText(e)}`, 'error');
-    } finally {
-      setSavingOrder(false);
-    }
+  async function saveOrder(ids: string[]) {
+    await adminFetch('/api/admin/order', { method: 'PUT', body: { list: config.orderList, ids } });
+    setItems((prev) => prev && ids.flatMap((id) => prev.find((i) => i.id === id) ?? []));
+    toast('Order saved. The website is updated.');
   }
 
   /** Resolves to false if the user changed their mind; rejects if deleting failed. */
   async function remove(item: Item): Promise<boolean> {
     const ok = await confirm({
-      title: `Delete this ${noun}?`,
+      title: `Delete this ${nameOf(config, item)}?`,
       message: `“${str(item, titleKey)}” will be removed from the website. This cannot be undone.`,
-      confirmText: `Delete ${noun}`,
+      confirmText: `Delete ${nameOf(config, item)}`,
     });
     if (!ok) return false;
     await adminFetch(itemUrl(config, item.id), { method: 'DELETE' });
     setItems((prev) => prev?.filter((i) => i.id !== item.id) ?? null);
-    toast(`${capital(noun)} deleted.`);
+    toast(`${capital(nameOf(config, item))} deleted.`);
     return true;
   }
 
   function saved(item: Item, isNew: boolean) {
     setItems((prev) => (isNew ? [item, ...(prev ?? [])] : (prev ?? []).map((i) => (i.id === item.id ? item : i))));
-    toast(isNew ? `${capital(noun)} added. It shows first on the website.` : 'Saved. The website is updated.');
+    toast(isNew ? `${capital(nameOf(config, item))} added. It shows first on the website.` : 'Saved. The website is updated.');
   }
 
   const addButton = (
@@ -409,45 +423,20 @@ export default function AdminCollection({
     </Button>
   );
 
-  const renderActions = (item: Item, index: number, count: number) => {
-    const title = str(item, titleKey);
-    return (
-      <>
-        <select
-          aria-label={`Position of ${title} on the website`}
-          title="Position on the website"
-          value={index}
-          disabled={savingOrder || count < 2}
-          onChange={(e) => void moveTo(item, Number(e.target.value))}
-          className={cn(inputClass, 'w-auto cursor-pointer px-2 font-bold tabular-nums sm:px-3')}
-        >
-          {Array.from({ length: count }, (_, i) => (
-            <option key={i} value={i}>
-              {i + 1}
-            </option>
-          ))}
-        </select>
-        {/* Phones: delete is in the edit panel, away from a scrolling thumb. */}
-        <IconButton
-          variant="dangerText"
-          className="ml-1 hidden sm:inline-flex"
-          label={`Delete ${title}`}
-          onClick={() => {
-            remove(item).catch((e) => toast(`Not deleted. ${errorText(e)}`, 'error'));
-          }}
-        >
-          <Trash2 className="h-4 w-4" aria-hidden />
-        </IconButton>
-      </>
-    );
-  };
-
   return (
     <>
       {header(addButton)}
 
-      {items && items.length > 1 ? (
-        <p className="mb-3 text-[13px] text-muted-grey">The number is the position on the website.</p>
+      {items && items.length > 0 ? (
+        <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
+          <p className="text-sm text-muted-grey">{tiles ? 'Open a photo to edit it.' : `Open ${article(noun)} to edit it.`}</p>
+          {items.length > 1 ? (
+            <Button className="-mr-3 border-0 bg-transparent px-3" onClick={() => goToAdmin(config.tab, 'order')}>
+              <ArrowDownUp className="h-4 w-4" aria-hidden />
+              Change order
+            </Button>
+          ) : null}
+        </div>
       ) : null}
 
       {error ? (
@@ -456,74 +445,73 @@ export default function AdminCollection({
         <SkeletonRows />
       ) : items.length === 0 ? (
         <EmptyState title={`No ${plural} yet`} hint={`Add your first ${noun} and it will appear on the website.`} />
-      ) : layout === 'tiles' ? (
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-          {items.map((item, i) => (
-            <li key={item.id} className={cn(cardClass, 'relative flex flex-col overflow-hidden')}>
-              <button
-                type="button"
-                aria-label={`Edit ${str(item, titleKey)}`}
-                onClick={() => goToAdmin(config.tab, item.id)}
-                className="group flex flex-1 cursor-pointer flex-col text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-machine-orange"
-              >
-                <span className="relative block w-full">
-                  <MediaThumb src={media ? str(item, media.key) : null} className="aspect-[4/3] w-full sm:aspect-square" />
-                  <span className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md bg-white px-2 py-1 text-xs font-bold text-navy shadow group-hover:bg-bg-cloud">
-                    <Pencil className="h-3 w-3" aria-hidden />
-                    Edit
-                  </span>
-                </span>
-                <span className="block w-full px-2.5 py-2 sm:px-3 sm:pb-0 sm:pt-2.5">
-                  <span className="line-clamp-2 text-sm font-bold text-navy">{str(item, titleKey)}</span>
-                  {subtitleKey ? (
-                    <span className="mt-0.5 block truncate text-[13px] text-muted-grey">{str(item, subtitleKey)}</span>
-                  ) : null}
-                </span>
-              </button>
-              {/* Phones: the position sits on the photo, which saves a row per item. */}
-              <div className="absolute right-1.5 top-1.5 sm:static sm:flex sm:items-center sm:gap-1 sm:p-2">
-                {renderActions(item, i, items.length)}
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <ul className={cn(cardClass, 'divide-y divide-border-grey')}>
-          {items.map((item, i) => {
-            const Icon = iconKey ? getServiceIcon(str(item, iconKey)) : null;
+      ) : tiles ? (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
+          {items.map((item) => {
+            const src = media ? str(item, media.key) : '';
             return (
-              <li key={item.id} className="flex items-center gap-2 p-3">
+              <li key={item.id}>
                 <button
                   type="button"
-                  aria-label={`Edit ${str(item, titleKey)}`}
+                  aria-label={`Edit ${str(item, titleKey)}${isGalleryVideoUrl(src) ? ' (video)' : ''}`}
                   onClick={() => goToAdmin(config.tab, item.id)}
-                  className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-machine-orange sm:gap-4"
+                  className="group relative block w-full cursor-pointer overflow-hidden rounded-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-machine-orange"
                 >
-                  {media ? (
-                    <MediaThumb src={str(item, media.key)} className="h-14 w-14 rounded-lg sm:h-16 sm:w-16" />
-                  ) : Icon ? (
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-bg-steel text-navy">
-                      <Icon className="h-5 w-5" aria-hidden />
+                  <MediaThumb
+                    src={src}
+                    plain
+                    className="aspect-square w-full transition-transform duration-300 motion-safe:group-hover:scale-105"
+                  />
+                  {isGalleryVideoUrl(src) ? (
+                    <span className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-navy">
+                      <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden />
                     </span>
                   ) : null}
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 font-bold text-navy">{str(item, titleKey)}</span>
-                    {subtitleKey ? (
-                      <span className="line-clamp-1 text-sm text-muted-grey sm:line-clamp-2">{str(item, subtitleKey)}</span>
-                    ) : null}
-                  </span>
-                  <Pencil className="h-4 w-4 shrink-0 text-muted-grey sm:hidden" aria-hidden />
-                  <span className={buttonClass('secondary', 'hidden sm:inline-flex')}>
-                    <Pencil className="h-4 w-4" aria-hidden />
-                    Edit
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/55 to-transparent px-3 pb-2.5 pt-10 text-left">
+                    <span className="line-clamp-2 text-sm font-bold leading-snug text-white">{str(item, titleKey)}</span>
                   </span>
                 </button>
-                <div className="flex shrink-0 items-center">{renderActions(item, i, items.length)}</div>
               </li>
             );
           })}
         </ul>
+      ) : (
+        <ul className={cn(cardClass, 'divide-y divide-border-grey overflow-clip')}>
+          {items.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                aria-label={`Edit ${str(item, titleKey)}`}
+                onClick={() => goToAdmin(config.tab, item.id)}
+                className="flex w-full cursor-pointer items-center gap-3 p-3 text-left hover:bg-bg-cloud focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-machine-orange sm:gap-4"
+              >
+                <Picture item={item} config={config} className="h-16 w-16" />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 font-bold text-navy">{str(item, titleKey)}</span>
+                  {subtitleKey ? (
+                    <span className="mt-0.5 line-clamp-2 text-sm text-muted-grey">{str(item, subtitleKey)}</span>
+                  ) : null}
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-grey" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+
+      {items && editing === 'order' ? (
+        <OrderPanel
+          tab={config.tab}
+          rows={items.map((item) => ({
+            id: item.id,
+            title: str(item, titleKey),
+            picture: <Picture item={item} config={config} className="h-12 w-12" />,
+          }))}
+          wanted={openId === 'order'}
+          onClosed={() => setEditing(null)}
+          onSave={saveOrder}
+        />
+      ) : null}
 
       {items && (editingItem || editing === 'new') ? (
         <Editor

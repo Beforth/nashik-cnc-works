@@ -36,7 +36,7 @@ const HOME_PHOTOS: CollectionConfig = {
   noun: 'photo',
   plural: 'photos',
   endpoint: '/api/admin/hero',
-  tab: 'details',
+  tab: 'photos',
   orderList: 'photos',
   titleKey: 'alt',
   media: { key: 'url', accepts: 'photo' },
@@ -150,7 +150,7 @@ function DetailsForm({ saved, onSaved }: { saved: Details; onSaved: (d: Details)
   );
 }
 
-export default function AdminHomeContent() {
+export function AdminDetails() {
   const [details, setDetails] = useState<Details | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -174,27 +174,27 @@ export default function AdminHomeContent() {
 
   return (
     <>
-      <PageHeader title="Contact & home page" hint="Your details across the website, and the large photos at the top of the home page." />
-      <section aria-label="Company details">
-        {error ? (
-          <ErrorState message={error} onRetry={() => void load()} />
-        ) : details ? (
-          <DetailsForm saved={details} onSaved={setDetails} />
-        ) : (
-          <SkeletonRows count={4} />
-        )}
-      </section>
-      <section className="mt-10 max-w-3xl" aria-label="Home page photos">
-        <AdminCollection
-          config={HOME_PHOTOS}
-          header={(add) => (
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-extrabold text-navy">Home page photos</h2>
-              {add}
-            </div>
-          )}
-        />
-      </section>
+      <PageHeader title="Contact details" hint="Shown across your website." />
+      {error ? (
+        <ErrorState message={error} onRetry={() => void load()} />
+      ) : details ? (
+        <DetailsForm saved={details} onSaved={setDetails} />
+      ) : (
+        <SkeletonRows count={4} />
+      )}
     </>
+  );
+}
+
+export function AdminHomePhotos() {
+  return (
+    <AdminCollection
+      config={HOME_PHOTOS}
+      header={(add) => (
+        <PageHeader title="Home page photos" hint="The large photos at the top of your home page.">
+          {add}
+        </PageHeader>
+      )}
+    />
   );
 }

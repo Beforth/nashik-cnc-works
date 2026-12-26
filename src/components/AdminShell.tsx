@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Factory,
   ImageIcon,
+  Images,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -20,7 +21,7 @@ import {
 import AdminOverview from '@/src/components/AdminOverview';
 import AdminEnquiries from '@/src/components/AdminEnquiries';
 import AdminFeedback from '@/src/components/AdminFeedback';
-import AdminHomeContent from '@/src/components/AdminHomeContent';
+import { AdminDetails, AdminHomePhotos } from '@/src/components/AdminHomeContent';
 import { AdminGallery, AdminIndustries, AdminMachines, AdminServices } from '@/src/components/AdminContent';
 import { AdminDialogProvider } from '@/src/components/admin/AdminDialogProvider';
 import InstallApp from '@/src/components/admin/InstallApp';
@@ -49,7 +50,8 @@ const NAV: { title?: string; items: Section[] }[] = [
       { id: 'expertise', label: 'Services', icon: Wrench },
       { id: 'infrastructure', label: 'Machines', icon: Factory },
       { id: 'industries', label: 'Industries', icon: Building2 },
-      { id: 'details', label: 'Contact & home page', icon: Contact },
+      { id: 'photos', label: 'Home page photos', icon: Images },
+      { id: 'details', label: 'Contact details', icon: Contact },
     ],
   },
 ];
@@ -203,7 +205,8 @@ export default function AdminShell() {
     expertise: <AdminServices />,
     infrastructure: <AdminMachines />,
     industries: <AdminIndustries />,
-    details: <AdminHomeContent />,
+    photos: <AdminHomePhotos />,
+    details: <AdminDetails />,
   };
 
   return (

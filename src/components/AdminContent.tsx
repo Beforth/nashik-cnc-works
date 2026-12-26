@@ -16,15 +16,13 @@ const SERVICES: CollectionConfig = {
   fields: [
     { key: 'name', label: 'Name', placeholder: 'e.g. VMC milling' },
     { key: 'description', label: 'Description', type: 'textarea', hint: 'Say what you make and for whom.' },
-    { key: 'iconKey', label: 'Icon', type: 'icon' },
   ],
-  defaults: { iconKey: 'Wrench' },
-  /** The API needs a unique web-safe id; build it from the name. */
+  /** The API needs a unique web-safe id and an icon; the website does not show the icon. */
   onCreate: (draft, items) => {
     const base = draft.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'service';
     let id = base;
     for (let n = 2; items.some((i) => i.id === id); n++) id = `${base}-${n}`;
-    return { id };
+    return { id, iconKey: 'Wrench' };
   },
 };
 
@@ -60,8 +58,8 @@ const INDUSTRIES: CollectionConfig = {
 };
 
 const GALLERY: CollectionConfig = {
-  noun: 'gallery item',
-  plural: 'gallery items',
+  noun: 'photo or video',
+  plural: 'photos and videos',
   endpoint: '/api/admin/gallery',
   tab: 'gallery',
   orderList: 'gallery',
@@ -69,16 +67,8 @@ const GALLERY: CollectionConfig = {
   subtitleKey: 'category',
   media: { key: 'imageUrl', accepts: 'photo or video' },
   fields: [
-    { key: 'title', label: 'Title', placeholder: 'e.g. Gear cutting' },
-    { key: 'category', label: 'Category', placeholder: 'e.g. Job work', suggest: true },
-    {
-      key: 'linkUrl',
-      label: 'Link',
-      type: 'url',
-      placeholder: 'https://…',
-      hint: 'Leave empty to open WhatsApp for a quote.',
-      optional: true,
-    },
+    { key: 'title', label: 'Title', placeholder: 'e.g. CNC turned bush', hint: 'Say what it shows. Google reads it too.' },
+    { key: 'category', label: 'Type of work', placeholder: 'e.g. Job work', suggest: true },
   ],
   layout: 'tiles',
 };
