@@ -15,8 +15,10 @@ export function goToAdmin(tab: string, open?: string): void {
   const here = new URLSearchParams(window.location.search);
   const sameTab = (here.get('tab') ?? 'home') === tab;
   if (open && sameTab && here.has('open')) {
-    // Going from one open item to the next: keep a single Back step to the list.
-    window.history.replaceState({ ...window.history.state }, '', adminHref(tab, open));
+    // Going from one open item to the next: keep a single Back step to the list. Pass on only our own flag:
+    // a copy of the whole state carries Next's `__NA` marker, and Next then ignores the URL change.
+    const { openedFromList } = window.history.state ?? {};
+    window.history.replaceState({ openedFromList }, '', adminHref(tab, open));
     return;
   }
   // `openedFromList` tells closeInAdmin that the previous entry is this section's list.
