@@ -5,6 +5,7 @@ import { SERVICES, COMPANY } from '../constants';
 import SectionHeading from './SectionHeading';
 import WhatsAppIcon from './WhatsAppIcon';
 import { lightPhoto } from '@/src/lib/gallery-media';
+import { indianMobileDigitsForWaMe } from '@/src/lib/indian-mobile-wa';
 import type { PublicService } from '@/src/types/service';
 
 function staticFallback(): PublicService[] {
@@ -22,7 +23,14 @@ function sortByOrder(list: PublicService[]) {
   return [...list].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-export default function Services({ initialServices }: { initialServices?: PublicService[] }) {
+export default function Services({
+  initialServices,
+  settings,
+}: {
+  initialServices?: PublicService[];
+  settings?: { phone?: string | null } | null;
+}) {
+  const phone = indianMobileDigitsForWaMe(settings?.phone || COMPANY.phone);
   const [items, setItems] = useState<PublicService[] | null>(() =>
     initialServices?.length ? sortByOrder(initialServices) : null,
   );
@@ -84,7 +92,7 @@ export default function Services({ initialServices }: { initialServices?: Public
                   </h3>
                   <p className="flex-1 text-sm leading-relaxed text-muted-grey">{svc.description}</p>
                   <a
-                    href={`https://wa.me/91${COMPANY.phone}?text=${encodeURIComponent(`Hello, I would like to get a quote for ${svc.name}.`)}`}
+                    href={`https://wa.me/91${phone}?text=${encodeURIComponent(`Hello, I would like to get a quote for ${svc.name}.`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-6 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-black hover:underline"

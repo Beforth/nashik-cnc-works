@@ -2,7 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { InboxList, useInbox } from '@/src/components/admin/AdminInbox';
-import { Badge, IconButton, PageHeader, RefreshButton, formatWhen, type BadgeTone } from '@/src/components/admin/ui';
+import { Badge, IconButton, PageHeader, RefreshButton, formatShort, formatWhen, type BadgeTone } from '@/src/components/admin/ui';
 
 type FeedbackRow = { id: string; rating: string; name: string; message: string; createdAt: string };
 type FeedbackPage = {
@@ -43,13 +43,15 @@ export default function AdminFeedback() {
         ]}
         searchHint="Search name or comment…"
         emptyHint="It appears here when a visitor leaves feedback on your website."
-        renderRow={(row) => (
+        renderRow={(row, picking) => (
           <div className="flex min-w-0 flex-1 items-start gap-2 py-3 pl-1 pr-2">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-bold text-navy [overflow-wrap:anywhere]">{row.name}</span>
                 <Badge tone={RATING_TONES[row.rating] ?? 'grey'}>{row.rating}</Badge>
-                <span className="text-[13px] text-muted-grey">{formatWhen(row.createdAt)}</span>
+                <time dateTime={row.createdAt} title={formatWhen(row.createdAt)} className="text-[13px] text-muted-grey">
+                  {formatShort(row.createdAt)}
+                </time>
               </div>
               <p className="mt-1 whitespace-pre-wrap text-sm text-navy [overflow-wrap:anywhere]">
                 {row.message.trim() || <span className="text-muted-grey">No comment</span>}
@@ -57,6 +59,8 @@ export default function AdminFeedback() {
             </div>
             <IconButton
               variant="dangerText"
+              className={picking ? 'hidden lg:inline-flex' : undefined}
+              disabled={inbox.removing}
               label={`Delete feedback from ${row.name}`}
               onClick={() => void inbox.remove([row])}
             >

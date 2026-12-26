@@ -40,7 +40,23 @@
   }
 }
 
+/* `typing:` applies while a text field has the keyboard open, i.e. it is focused and little height is left. */
+@custom-variant typing {
+  @media (max-height: 480px) {
+    body:has(:is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea):focus) & {
+      @slot;
+    }
+  }
+}
+
 @layer base {
+  /* Admin on phones: a focused field scrolls to above the sticky Save bar, not behind it. */
+  @media (max-width: 1023px) {
+    html:has([data-save-bar]) {
+      scroll-padding-bottom: 8.5rem;
+    }
+  }
+
   /* A modal (admin panel) is open: stop the page behind it from scrolling. */
   html:has(dialog[open]) {
     overflow: hidden;

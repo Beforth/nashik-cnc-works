@@ -13,6 +13,7 @@ import {
   SkeletonRows,
   cardClass,
   inputClass,
+  useReloadOnReturn,
 } from '@/src/components/admin/ui';
 
 type Row = { id: string; name: string };
@@ -38,6 +39,7 @@ export function useInbox<T extends Row, P extends Page<T>>({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloads, setReloads] = useState(0);
+  const [removing, setRemoving] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   /** Changes made here win over list replies, which may have been sent before the change was saved. */
   const [changes, setChanges] = useState<Record<string, Partial<T>>>({});
@@ -69,6 +71,7 @@ export function useInbox<T extends Row, P extends Page<T>>({
   }, [endpoint, filterParam, query, reloads]);
 
   const reload = useCallback(() => setReloads((n) => n + 1), []);
+  useReloadOnReturn(reload);
 
   const updateRow = useCallback(
     (id: string, patch: Partial<T>) => setChanges((c) => ({ ...c, [id]: { ...c[id], ...patch } })),
@@ -88,6 +91,7 @@ export function useInbox<T extends Row, P extends Page<T>>({
       confirmText: rows.length === 1 ? `Delete ${noun}` : `Delete ${rows.length}`,
     });
     if (!ok) return false;
+    setRemoving(true);
     try {
       if (rows.length === 1) {
         await adminFetch(`${endpoint}?id=${encodeURIComponent(rows[0].id)}`, { method: 'DELETE' });
@@ -100,6 +104,8 @@ export function useInbox<T extends Row, P extends Page<T>>({
     } catch (e) {
       toast(`Not deleted. ${errorText(e)}`, 'error');
       return false;
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -113,6 +119,7 @@ export function useInbox<T extends Row, P extends Page<T>>({
     updateRow,
     withChanges,
     remove,
+    removing,
     selected,
     setSelected,
     noun,
@@ -137,16 +144,29 @@ export function InboxList<T extends Row, P extends Page<T>>({
   emptyHint: string;
   onDeleted?: () => void;
   activeId?: string | null;
-  renderRow: (row: T) => React.ReactNode;
+  /** `picking` is true while rows are being selected on a phone. */
+  renderRow: (row: T, picking: boolean) => React.ReactNode;
 }) {
-  const { query, setQuery, data, error, loading, reload, remove, selected, setSelected, noun, plural } = inbox;
+  const { query, setQuery, data, error, loading, reload, remove, removing, selected, setSelected, noun, plural } = inbox;
   const [search, setSearch] = useState(query.q);
   const countLine = useRef<HTMLDivElement>(null);
+  /** Phones show the checkboxes only after "Select"; large screens always do. */
+  const [selecting, setSelecting] = useState(false);
+  const picking = selecting || selected.size > 0;
+  const card = useRef<HTMLDivElement>(null);
+
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
 
   function goToPage(page: number) {
     setQuery((prev) => ({ ...prev, page }));
     countLine.current?.focus({ preventScroll: true });
-    countLine.current?.scrollIntoView({ block: 'start' });
+    card.current?.scrollIntoView({ block: 'start' });
   }
 
   useEffect(() => {
@@ -179,7 +199,11 @@ export function InboxList<T extends Row, P extends Page<T>>({
           className={cn(inputClass, 'pl-9')}
         />
       </div>
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={`Filter ${plural}`}>
+      <div
+        className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:p-0"
+        role="group"
+        aria-label={`Filter ${plural}`}
+      >
         {filters.map((f) => {
           const active = query.filter === f.value;
           return (
@@ -189,7 +213,7 @@ export function InboxList<T extends Row, P extends Page<T>>({
               aria-pressed={active}
               onClick={() => setQuery((prev) => ({ ...prev, filter: f.value, page: 1 }))}
               className={cn(
-                'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-machine-orange lg:min-h-8',
+                'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-machine-orange lg:min-h-8',
                 active ? 'border-navy bg-navy text-white' : 'border-border-grey bg-white text-navy hover:bg-bg-cloud',
               )}
             >
@@ -222,13 +246,23 @@ export function InboxList<T extends Row, P extends Page<T>>({
           </EmptyState>
         </div>
       ) : (
-        <div className={cn(cardClass, 'mt-3 overflow-hidden', loading && 'opacity-60')} aria-busy={loading}>
+        <div
+          ref={card}
+          // `clip`, not `hidden`: hidden would stop the bar below from sticking.
+          className={cn(cardClass, 'mt-3 scroll-mt-16 overflow-clip', (loading || removing) && 'opacity-60')}
+          aria-busy={loading || removing}
+        >
           <div
             ref={countLine}
             tabIndex={-1}
-            className="flex min-h-13 scroll-mt-4 items-center gap-2 border-b border-border-grey bg-bg-cloud pl-1 pr-2 text-sm outline-none"
+            className={cn(
+              'flex min-h-12 items-center gap-2 border-b border-border-grey bg-bg-cloud pl-1 pr-2 text-sm outline-none',
+              // Phones: the count, Delete and Done stay in reach under the title bar.
+              picking && 'max-lg:sticky max-lg:top-[calc(3.5625rem+env(safe-area-inset-top))] max-lg:z-10',
+            )}
           >
             <Checkbox
+              className={cn(!picking && 'hidden lg:flex')}
               label={`Select all ${plural} on this page`}
               checked={chosen.length === items.length}
               indeterminate={chosen.length > 0 && chosen.length < items.length}
@@ -240,35 +274,52 @@ export function InboxList<T extends Row, P extends Page<T>>({
                 <Button
                   variant="dangerText"
                   className="ml-auto"
+                  disabled={removing}
                   onClick={async () => {
-                    if (await remove(chosen)) onDeleted?.();
+                    if (!(await remove(chosen))) return;
+                    setSelecting(false);
+                    onDeleted?.();
                   }}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />
-                  Delete
+                  {removing ? 'Deleting…' : 'Delete'}
                 </Button>
               </>
             ) : (
-              <span className="text-muted-grey">
-                {total} {total === 1 ? noun : plural}
+              <span className={cn('mr-auto text-muted-grey', !picking && 'pl-3 lg:pl-0')}>
+                {picking ? 'Tap to select' : `${total} ${total === 1 ? noun : plural}`}
               </span>
             )}
+            <Button
+              className="border-0 bg-transparent px-3 lg:hidden"
+              onClick={() => {
+                setSelecting(!picking);
+                setSelected(new Set());
+              }}
+            >
+              {picking ? 'Done' : 'Select'}
+            </Button>
           </div>
           <ul className="divide-y divide-border-grey">
             {items.map((row) => (
-              <li key={row.id} className={cn('flex items-start pl-1', row.id === activeId && 'bg-orange-light/60')}>
+              <li
+                key={row.id}
+                className={cn('flex items-start lg:pl-1', picking ? 'pl-1' : 'pl-3', row.id === activeId && 'bg-orange-light/60')}
+                onClickCapture={(e) => {
+                  // While selecting on a phone, the whole row is the checkbox. Wide screens show real ones.
+                  if (!picking || window.innerWidth >= 1024 || (e.target as HTMLElement).closest('label')) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  toggle(row.id);
+                }}
+              >
                 <Checkbox
+                  className={cn(!picking && 'hidden lg:flex')}
                   label={`Select ${noun} from ${row.name}`}
                   checked={selected.has(row.id)}
-                  onChange={() =>
-                    setSelected((prev) => {
-                      const next = new Set(prev);
-                      if (!next.delete(row.id)) next.add(row.id);
-                      return next;
-                    })
-                  }
+                  onChange={() => toggle(row.id)}
                 />
-                {renderRow(row)}
+                {renderRow(row, picking)}
               </li>
             ))}
           </ul>
@@ -319,15 +370,17 @@ function Checkbox({
   label,
   checked,
   indeterminate = false,
+  className,
   onChange,
 }: {
   label: string;
+  className?: string;
   checked: boolean;
   indeterminate?: boolean;
   onChange: () => void;
 }) {
   return (
-    <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+    <label className={cn('flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center', className)}>
       <input
         type="checkbox"
         aria-label={label}

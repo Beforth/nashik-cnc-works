@@ -84,7 +84,7 @@ function DetailsForm({ saved, onSaved }: { saved: Details; onSaved: (d: Details)
   }
 
   return (
-    <form onSubmit={save} className={cn(cardClass, 'max-w-3xl p-5')}>
+    <form onSubmit={save} className={cn(cardClass, 'max-w-3xl p-4 sm:p-5')}>
       <fieldset disabled={saving} className="grid gap-5 sm:grid-cols-2">
         <Field label="Company name">
           <input required {...bind('companyName')} />
@@ -92,8 +92,20 @@ function DetailsForm({ saved, onSaved }: { saved: Details; onSaved: (d: Details)
         <Field label="Contact person">
           <input required {...bind('contactName')} />
         </Field>
-        <Field label="Phone number" hint="Used for calls and WhatsApp. 10 digits.">
-          <input required type="tel" {...bind('phone')} />
+        <Field label="Phone number" hint="10 digits, without +91. Used for calls and WhatsApp.">
+          <input
+            required
+            type="tel"
+            pattern="[0-9]{10}"
+            title="10 digits, without +91 or spaces"
+            {...bind('phone')}
+            onChange={(e) => {
+              const phone = e.target.value.trim();
+              // Keep the number people read the same as the number that is called.
+              const shown = /^\d{10}$/.test(phone) ? { phoneFormatted: `+91 ${phone.slice(0, 5)} ${phone.slice(5)}` } : {};
+              setDraft((d) => ({ ...d, phone, ...shown }));
+            }}
+          />
         </Field>
         <Field label="Phone as shown on the website">
           <input required {...bind('phoneFormatted')} />
@@ -115,12 +127,20 @@ function DetailsForm({ saved, onSaved }: { saved: Details; onSaved: (d: Details)
           </Field>
         </div>
       </fieldset>
-      {error ? (
-        <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
-          Not saved. {error}
-        </p>
-      ) : null}
-      <div className="mt-5 flex items-center gap-3">
+      {/* Phones: once something changed, Save stays in reach above the section bar (or the keyboard). */}
+      <div
+        className={cn(
+          'mt-5 flex flex-wrap items-center gap-3',
+          dirty &&
+            'max-lg:sticky max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-lg:z-10 max-lg:-mx-4 max-lg:-mb-4 max-lg:rounded-b-xl max-lg:border-t max-lg:border-border-grey max-lg:bg-white max-lg:px-4 max-lg:py-3 typing:bottom-0 max-lg:[@media(max-height:260px)]:static',
+        )}
+        data-save-bar={dirty || undefined}
+      >
+        {error ? (
+          <p role="alert" className="basis-full rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+            Not saved. {error}
+          </p>
+        ) : null}
         <Button variant="primary" type="submit" disabled={saving}>
           {saving ? 'Saving…' : 'Save details'}
         </Button>

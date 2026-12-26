@@ -104,7 +104,7 @@ export function AdminDialogProvider({ children }: { children: React.ReactNode })
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex flex-col items-center gap-2 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:items-end"
+        className="pointer-events-none fixed inset-x-4 bottom-36 z-50 flex flex-col items-center gap-2 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:items-end"
       >
         {toasts.map((t) => (
           <div

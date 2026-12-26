@@ -9,10 +9,13 @@ import { InboxList, useInbox } from '@/src/components/admin/AdminInbox';
 import {
   Badge,
   Button,
+  IconButton,
   PageHeader,
   RefreshButton,
+  appBarClass,
   buttonClass,
   cardClass,
+  formatShort,
   formatWhen,
 } from '@/src/components/admin/ui';
 import { adminFetch, errorText } from '@/src/lib/admin-api';
@@ -55,22 +58,23 @@ function whatsAppHref(row: EnquiryRow): string | null {
 
 export function ReplyButtons({ row, compact = false }: { row: EnquiryRow; compact?: boolean }) {
   const whatsApp = whatsAppHref(row);
-  // On phones the three buttons share one line.
-  const size = compact ? '' : 'flex-1 px-2 sm:flex-none sm:px-4';
+  // Phones: icons only in lists; next to a message the three buttons share one line.
+  const size = compact ? 'w-11 px-0 md:w-auto md:px-4' : 'flex-1 px-2 sm:px-4 lg:flex-none';
+  const text = compact ? 'sr-only md:not-sr-only' : undefined;
   return (
-    <div className="flex gap-2">
+    <div className={cn('flex gap-2', !compact && 'flex-wrap')}>
       <a
         href={`tel:${firstNumber(row.phone).replace(/[^\d+]/g, '')}`}
         className={buttonClass(compact ? 'secondary' : 'primary', size)}
       >
         <Phone className="h-4 w-4" aria-hidden />
-        Call
+        <span className={text}>Call</span>
         <span className="sr-only"> {row.name}</span>
       </a>
       {whatsApp ? (
         <a href={whatsApp} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', size)}>
           <WhatsAppIcon size={16} className="text-[#128C4B]" />
-          WhatsApp
+          <span className={text}>WhatsApp</span>
           <span className="sr-only"> {row.name}</span>
         </a>
       ) : null}
@@ -94,16 +98,31 @@ function previewText(message: string): string {
 }
 
 /** Name, time and first lines of the message; used here and on the Overview page. */
-export function EnquirySummary({ row }: { row: EnquiryRow }) {
+export function EnquirySummary({
+  row,
+  stacked = false,
+}: {
+  row: EnquiryRow;
+  /** On phones give the name its own line(s), for lists with buttons beside the text. */
+  stacked?: boolean;
+}) {
   const isNew = row.status === 'NEW';
   return (
     <>
-      <span className="flex items-center gap-2">
-        <span className={cn('truncate text-navy', isNew ? 'font-extrabold' : 'font-semibold')}>{row.name}</span>
+      <span className={cn('flex items-center gap-2', stacked && 'flex-wrap gap-y-0.5 sm:flex-nowrap')}>
+        <span
+          className={cn(
+            'text-navy',
+            stacked ? 'line-clamp-2 w-full sm:line-clamp-1 sm:w-auto' : 'truncate',
+            isNew ? 'font-extrabold' : 'font-semibold',
+          )}
+        >
+          {row.name}
+        </span>
         {isNew ? <Badge tone="orange">New</Badge> : null}
+        <span className={cn('shrink-0 text-[13px] text-muted-grey', stacked ? 'sm:ml-auto' : 'ml-auto')}>{formatShort(row.createdAt)}</span>
       </span>
-      <span className="mt-0.5 block text-[13px] text-muted-grey">{formatWhen(row.createdAt)}</span>
-      <span className="mt-1 line-clamp-2 text-sm text-muted-grey">{previewText(row.message)}</span>
+      <span className={cn('mt-0.5 text-sm text-muted-grey', stacked ? 'line-clamp-1 sm:line-clamp-2' : 'line-clamp-2')}>{previewText(row.message)}</span>
     </>
   );
 }
@@ -192,7 +211,8 @@ export default function AdminEnquiries({
 
   return (
     <>
-      <div className={cn(open && 'hidden lg:block')}>
+      {/* `contents`: the sticky bar must be a child of the whole page, not of this small wrapper. */}
+      <div className={open ? 'hidden lg:contents' : 'contents'}>
         <PageHeader title="Enquiries" hint="Messages from the enquiry form on your website.">
           <RefreshButton
             busy={inbox.loading}
@@ -236,17 +256,23 @@ export default function AdminEnquiries({
         </div>
 
         {open ? (
-          <article className="min-w-0 lg:sticky lg:top-6" aria-label={`Enquiry from ${open.name}`}>
-            <Button className="mb-4 lg:hidden" onClick={() => closeInAdmin('enquiry')}>
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              All enquiries
-            </Button>
-            <div className={cn(cardClass, 'p-5 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto')}>
+          <article className="min-w-0 pb-8 lg:sticky lg:top-6 lg:pb-0" aria-label={`Enquiry from ${open.name}`}>
+            <div className={cn(appBarClass, 'lg:hidden')}>
+              <IconButton label="All enquiries" className="-ml-2 border-0" onClick={() => closeInAdmin('enquiry')}>
+                <ArrowLeft className="h-5 w-5" aria-hidden />
+              </IconButton>
+              <span className="text-xl font-extrabold tracking-tight text-navy">Enquiry</span>
+            </div>
+            <div className={cn(cardClass, 'p-4 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:p-5')}>
               <h2 ref={title} tabIndex={-1} className="text-xl font-extrabold text-navy outline-none [overflow-wrap:anywhere]">
                 {open.name}
               </h2>
               <p className="mt-1 text-sm text-muted-grey">{formatWhen(open.createdAt)}</p>
-              <div className="mt-4">
+              {/* Phones: always within thumb reach, in place of the section bar. */}
+              <div
+                data-reply-bar
+                className="fixed inset-x-0 bottom-0 z-40 border-t border-border-grey bg-white px-4 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5 lg:static lg:mt-4 lg:border-0 lg:p-0"
+              >
                 <ReplyButtons row={open} />
               </div>
               <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
@@ -264,13 +290,14 @@ export default function AdminEnquiries({
                 </Button>
                 <Button
                   variant="dangerText"
+                  disabled={inbox.removing}
                   onClick={async () => {
                     if (!(await inbox.remove([open]))) return;
                     closeInAdmin('enquiry');
                     onChange();
                   }}
                 >
-                  Delete
+                  {inbox.removing ? 'Deleting…' : 'Delete'}
                 </Button>
               </div>
             </div>

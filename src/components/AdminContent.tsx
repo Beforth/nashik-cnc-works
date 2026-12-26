@@ -3,8 +3,6 @@
 import AdminCollection, { type CollectionConfig } from '@/src/components/admin/AdminCollection';
 import { PageHeader } from '@/src/components/admin/ui';
 
-const ORDER_HINT = 'Shown on the website in this order.';
-
 const SERVICES: CollectionConfig = {
   noun: 'service',
   plural: 'services',
@@ -85,13 +83,13 @@ const GALLERY: CollectionConfig = {
   layout: 'tiles',
 };
 
-function contentPage(title: string, hint: string, config: CollectionConfig) {
+function contentPage(title: string, config: CollectionConfig) {
   return function ContentPage() {
     return (
       <AdminCollection
         config={config}
         header={(add) => (
-          <PageHeader title={title} hint={hint}>
+          <PageHeader title={title}>
             {add}
           </PageHeader>
         )}
@@ -100,7 +98,7 @@ function contentPage(title: string, hint: string, config: CollectionConfig) {
   };
 }
 
-export const AdminServices = contentPage('Services', ORDER_HINT, SERVICES);
-export const AdminMachines = contentPage('Machines', ORDER_HINT, MACHINES);
-export const AdminIndustries = contentPage('Industries', ORDER_HINT, INDUSTRIES);
-export const AdminGallery = contentPage('Gallery', ORDER_HINT, GALLERY);
+export const AdminServices = contentPage('Services', SERVICES);
+export const AdminMachines = contentPage('Machines', MACHINES);
+export const AdminIndustries = contentPage('Industries', INDUSTRIES);
+export const AdminGallery = contentPage('Gallery', GALLERY);

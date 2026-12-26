@@ -8,8 +8,15 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'KE Admin' },
 };
 
-/** `cover` makes the safe-area insets work, so the bottom bar clears the iPhone home indicator. */
-export const viewport: Viewport = { themeColor: '#FFFFFF', viewportFit: 'cover' };
+/**
+ * `cover` makes the safe-area insets work, so the bottom bar clears the iPhone home indicator.
+ * `resizes-content` keeps Save above the on-screen keyboard (Android).
+ */
+export const viewport: Viewport = {
+  themeColor: '#FFFFFF',
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+};
 
 /** The browser may offer installing before React has loaded; keep the offer for the "Install app" button. */
 const KEEP_INSTALL_PROMPT = `

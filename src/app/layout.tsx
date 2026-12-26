@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import { COMPANY, SITE_URL } from '@/src/constants';
+import { SITE_URL } from '@/src/constants';
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-jakarta' });
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     template: '%s | Karan Engineers & Fabrication',
   },
   description:
-    `CNC, turning and milling job work, machined parts and laser welding in MIDC Ambad, Nashik. Send your drawing on WhatsApp or call ${COMPANY.phoneFormatted}.`,
+    'CNC, turning and milling job work, machined parts and laser welding in MIDC Ambad, Nashik. Send your drawing on WhatsApp to get a quote.',
   openGraph: { type: 'website', siteName: 'Karan Engineers & Fabrication', locale: 'en_IN' },
   twitter: { card: 'summary_large_image' },
 };

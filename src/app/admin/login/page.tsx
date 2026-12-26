@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
+import { Button, inputClass } from '@/src/components/admin/ui';
 import { COMPANY } from '@/src/constants';
 
 export default function AdminLoginPage() {
@@ -39,7 +40,7 @@ export default function AdminLoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <motion.div
-        className="w-full max-w-md rounded-2xl border border-border-grey bg-white p-8 shadow-lg"
+        className="w-full max-w-md rounded-2xl border border-border-grey bg-white p-6 shadow-lg sm:p-8"
         initial={{ opacity: 0, y: 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -49,7 +50,7 @@ export default function AdminLoginPage() {
         <p className="mt-1 text-sm text-muted-grey">Manage services and content on the website.</p>
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="admin-password" className="mb-1 block text-xs font-bold uppercase tracking-wide text-muted-grey">
+            <label htmlFor="admin-password" className="mb-1.5 block text-sm font-bold text-navy">
               Password
             </label>
             <input
@@ -57,7 +58,7 @@ export default function AdminLoginPage() {
               type="password"
               autoComplete="current-password"
               required
-              className="w-full rounded-lg border border-border-grey px-3 py-2 text-navy"
+              className={inputClass}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -67,13 +68,9 @@ export default function AdminLoginPage() {
               {error}
             </p>
           ) : null}
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-full rounded-xl bg-navy py-2.5 text-sm font-bold text-white hover:opacity-95 disabled:opacity-60"
-          >
+          <Button variant="primary" type="submit" disabled={pending} className="w-full">
             {pending ? 'Signing in…' : 'Sign in'}
-          </button>
+          </Button>
         </form>
         <p className="mt-6 text-center text-sm text-muted-grey">
           <a href="/" className="font-semibold text-machine-orange hover:underline">

@@ -87,20 +87,25 @@ export function Field({
   );
 }
 
+/** Phones: a slim bar that stays at the top, with the title and the page's main action. */
+export const appBarClass =
+  'sticky top-0 z-20 -mx-4 mb-4 [@media(max-height:260px)]:static flex items-center gap-2 border-b border-border-grey bg-white px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))]';
+
 export function PageHeader({
   title,
   hint,
   children,
 }: {
   title: string;
+  /** Large screens only: on a phone the room is worth more than the explanation. */
   hint?: string;
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-extrabold tracking-tight text-navy">{title}</h1>
-        {hint ? <p className="mt-1 text-sm text-muted-grey">{hint}</p> : null}
+    <div className={cn(appBarClass, 'lg:static lg:mx-0 lg:mb-5 lg:gap-3 lg:border-0 lg:bg-transparent lg:p-0')}>
+      <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+        <h1 className="truncate text-xl font-extrabold tracking-tight text-navy lg:text-2xl">{title}</h1>
+        {hint ? <p className="mt-1 hidden text-sm text-muted-grey lg:block">{hint}</p> : null}
       </div>
       {children}
     </div>
@@ -109,9 +114,9 @@ export function PageHeader({
 
 export function RefreshButton({ onClick, busy }: { onClick: () => void; busy: boolean }) {
   return (
-    <Button onClick={onClick} disabled={busy}>
+    <Button onClick={onClick} disabled={busy} aria-label="Refresh" className="w-11 px-0 lg:w-auto lg:px-4">
       <RefreshCw className={cn('h-4 w-4', busy && 'motion-safe:animate-spin')} aria-hidden />
-      Refresh
+      <span className="hidden lg:inline">Refresh</span>
     </Button>
   );
 }
@@ -220,8 +225,7 @@ export function MediaThumb({ src, className }: { src?: string | null; className?
 
 /** The whole photo, or a playable video, for the edit panel. */
 export function MediaPreview({ src }: { src: string }) {
-  const className = 'h-56 w-full rounded-lg bg-bg-steel object-contain';
-  if (!src) return <MediaThumb className="h-56 w-full rounded-lg" />;
+  const className = 'h-44 w-full rounded-lg bg-bg-steel object-contain sm:h-56';
   if (isGalleryVideoUrl(src)) {
     return <video key={src} src={src} controls playsInline preload="metadata" className={className} />;
   }
@@ -346,6 +350,19 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (key:
   );
 }
 
+/** Calls `reload` when the user comes back after 5 minutes or more, e.g. opens the installed app in the morning. */
+export function useReloadOnReturn(reload: () => void) {
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onChange = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt >= 5 * 60_000) reload();
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, [reload]);
+}
+
 /** Browser prompt before a refresh or closed tab throws away edits. */
 export function useUnsavedWarning(dirty: boolean) {
   useEffect(() => {
@@ -358,4 +375,13 @@ export function useUnsavedWarning(dirty: boolean) {
 
 export function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/** For lists: the time if it was today, otherwise the day, with the year only when it is not this year. */
+export function formatShort(iso: string): string {
+  const date = new Date(iso);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString('en-IN', { timeStyle: 'short' });
+  const year = date.getFullYear() === now.getFullYear() ? undefined : 'numeric';
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year });
 }

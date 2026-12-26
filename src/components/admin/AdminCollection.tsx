@@ -19,6 +19,7 @@ import {
   MediaPreview,
   MediaThumb,
   SkeletonRows,
+  buttonClass,
   cardClass,
   inputClass,
   useUnsavedWarning,
@@ -218,7 +219,7 @@ function Editor({
               {error}
             </p>
           ) : null}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {item ? (
               <Button variant="dangerText" className="-ml-3 mr-auto" disabled={saving} onClick={() => void remove()}>
                 Delete
@@ -239,9 +240,9 @@ function Editor({
         {media ? (
           <div>
             <p className="mb-1.5 text-sm font-bold text-navy">{capital(media.accepts)}</p>
-            <MediaPreview src={draft[media.key]} />
+            {draft[media.key] ? <MediaPreview src={draft[media.key]} /> : null}
             {uploading ? (
-              <div className="mt-3">
+              <div className={cn('mt-3', !draft[media.key] && 'rounded-lg border-2 border-dashed border-border-grey p-5')}>
                 <progress value={progress} max={100} aria-label="Upload progress" className="h-2 w-full accent-machine-orange" />
                 <p className="mt-1 text-[13px] text-muted-grey">Uploading {progress}%. Keep this page open.</p>
               </div>
@@ -256,7 +257,10 @@ function Editor({
                 />
                 <label
                   htmlFor={`${formId}-file`}
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border-grey bg-white px-4 text-sm font-bold text-navy hover:bg-bg-cloud peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-machine-orange"
+                  className={cn(
+                    'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border-grey bg-white px-4 text-sm font-bold text-navy hover:bg-bg-cloud peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-machine-orange',
+                    !draft[media.key] && 'min-h-28 border-2 border-dashed border-muted-grey/60 bg-bg-cloud',
+                  )}
                 >
                   <Upload className="h-4 w-4" aria-hidden />
                   {draft[media.key] ? `Change ${media.accepts}` : `Choose ${media.accepts}`}
@@ -284,7 +288,7 @@ function Editor({
           return (
             <Field key={f.key} label={f.label} hint={f.hint} optional={f.optional}>
               {f.type === 'textarea' ? (
-                <textarea rows={5} {...shared} />
+                <textarea rows={4} {...shared} className={cn(inputClass, 'field-sizing-content min-h-24')} />
               ) : (
                 <input type={f.type ?? 'text'} list={listId} {...shared} />
               )}
@@ -392,9 +396,16 @@ export default function AdminCollection({
   }
 
   const addButton = (
-    <Button variant="primary" onClick={() => goToAdmin(config.tab, 'new')} disabled={!items}>
+    <Button
+      variant="primary"
+      aria-label={`Add ${noun}`}
+      onClick={() => goToAdmin(config.tab, 'new')}
+      disabled={!items}
+    >
       <Plus className="h-4 w-4" aria-hidden />
-      Add {noun}
+      <span>
+        Add<span className="hidden lg:inline"> {noun}</span>
+      </span>
     </Button>
   );
 
@@ -408,7 +419,7 @@ export default function AdminCollection({
           value={index}
           disabled={savingOrder || count < 2}
           onChange={(e) => void moveTo(item, Number(e.target.value))}
-          className={cn(inputClass, 'w-auto cursor-pointer font-bold tabular-nums')}
+          className={cn(inputClass, 'w-auto cursor-pointer px-2 font-bold tabular-nums sm:px-3')}
         >
           {Array.from({ length: count }, (_, i) => (
             <option key={i} value={i}>
@@ -416,9 +427,10 @@ export default function AdminCollection({
             </option>
           ))}
         </select>
+        {/* Phones: delete is in the edit panel, away from a scrolling thumb. */}
         <IconButton
           variant="dangerText"
-          className="ml-auto sm:ml-1"
+          className="ml-1 hidden sm:inline-flex"
           label={`Delete ${title}`}
           onClick={() => {
             remove(item).catch((e) => toast(`Not deleted. ${errorText(e)}`, 'error'));
@@ -434,6 +446,10 @@ export default function AdminCollection({
     <>
       {header(addButton)}
 
+      {items && items.length > 1 ? (
+        <p className="mb-3 text-[13px] text-muted-grey">The number is the position on the website.</p>
+      ) : null}
+
       {error ? (
         <ErrorState message={error} onRetry={() => void load()} />
       ) : !items ? (
@@ -441,29 +457,33 @@ export default function AdminCollection({
       ) : items.length === 0 ? (
         <EmptyState title={`No ${plural} yet`} hint={`Add your first ${noun} and it will appear on the website.`} />
       ) : layout === 'tiles' ? (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
           {items.map((item, i) => (
-            <li key={item.id} className={cn(cardClass, 'flex flex-col overflow-hidden')}>
+            <li key={item.id} className={cn(cardClass, 'relative flex flex-col overflow-hidden')}>
               <button
                 type="button"
+                aria-label={`Edit ${str(item, titleKey)}`}
                 onClick={() => goToAdmin(config.tab, item.id)}
                 className="group flex flex-1 cursor-pointer flex-col text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-machine-orange"
               >
                 <span className="relative block w-full">
-                  <MediaThumb src={media ? str(item, media.key) : null} className="aspect-square w-full" />
+                  <MediaThumb src={media ? str(item, media.key) : null} className="aspect-[4/3] w-full sm:aspect-square" />
                   <span className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md bg-white px-2 py-1 text-xs font-bold text-navy shadow group-hover:bg-bg-cloud">
                     <Pencil className="h-3 w-3" aria-hidden />
                     Edit
                   </span>
                 </span>
-                <span className="block w-full px-3 pt-2.5">
+                <span className="block w-full px-2.5 py-2 sm:px-3 sm:pb-0 sm:pt-2.5">
                   <span className="line-clamp-2 text-sm font-bold text-navy">{str(item, titleKey)}</span>
                   {subtitleKey ? (
                     <span className="mt-0.5 block truncate text-[13px] text-muted-grey">{str(item, subtitleKey)}</span>
                   ) : null}
                 </span>
               </button>
-              <div className="flex items-center gap-1 p-2">{renderActions(item, i, items.length)}</div>
+              {/* Phones: the position sits on the photo, which saves a row per item. */}
+              <div className="absolute right-1.5 top-1.5 sm:static sm:flex sm:items-center sm:gap-1 sm:p-2">
+                {renderActions(item, i, items.length)}
+              </div>
             </li>
           ))}
         </ul>
@@ -472,27 +492,33 @@ export default function AdminCollection({
           {items.map((item, i) => {
             const Icon = iconKey ? getServiceIcon(str(item, iconKey)) : null;
             return (
-              <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:flex-nowrap">
-                {media ? (
-                  <MediaThumb src={str(item, media.key)} className="h-16 w-16 rounded-lg" />
-                ) : Icon ? (
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-bg-steel text-navy">
-                    <Icon className="h-5 w-5" aria-hidden />
-                  </span>
-                ) : null}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold text-navy">{str(item, titleKey)}</p>
-                  {subtitleKey ? (
-                    <p className="line-clamp-2 text-sm text-muted-grey">{str(item, subtitleKey)}</p>
+              <li key={item.id} className="flex items-center gap-2 p-3">
+                <button
+                  type="button"
+                  aria-label={`Edit ${str(item, titleKey)}`}
+                  onClick={() => goToAdmin(config.tab, item.id)}
+                  className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-machine-orange sm:gap-4"
+                >
+                  {media ? (
+                    <MediaThumb src={str(item, media.key)} className="h-14 w-14 rounded-lg sm:h-16 sm:w-16" />
+                  ) : Icon ? (
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-bg-steel text-navy">
+                      <Icon className="h-5 w-5" aria-hidden />
+                    </span>
                   ) : null}
-                </div>
-                <div className="flex w-full items-center gap-2 sm:w-auto">
-                  <Button onClick={() => goToAdmin(config.tab, item.id)} aria-label={`Edit ${str(item, titleKey)}`}>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 font-bold text-navy">{str(item, titleKey)}</span>
+                    {subtitleKey ? (
+                      <span className="line-clamp-1 text-sm text-muted-grey sm:line-clamp-2">{str(item, subtitleKey)}</span>
+                    ) : null}
+                  </span>
+                  <Pencil className="h-4 w-4 shrink-0 text-muted-grey sm:hidden" aria-hidden />
+                  <span className={buttonClass('secondary', 'hidden sm:inline-flex')}>
                     <Pencil className="h-4 w-4" aria-hidden />
                     Edit
-                  </Button>
-                  {renderActions(item, i, items.length)}
-                </div>
+                  </span>
+                </button>
+                <div className="flex shrink-0 items-center">{renderActions(item, i, items.length)}</div>
               </li>
             );
           })}

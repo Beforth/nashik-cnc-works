@@ -61,6 +61,13 @@ export async function GET(req: Request) {
   }
 
   try {
+    // Visitors type "98220 12345", "+91-9822012345"…: compare phone numbers by their digits only.
+    const digits = q.replace(/\D/g, '').slice(-10);
+    if (digits.length >= 4 && /^[\d\s()+-]+$/.test(q)) {
+      const rows = await prisma.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Enquiry" WHERE regexp_replace(phone, '[^0-9]', '', 'g') LIKE ${`%${digits}%`}`;
+      where.OR!.push({ id: { in: rows.map((r) => r.id) } });
+    }
     const [total, items] = await Promise.all([
       prisma.enquiry.count({ where }),
       prisma.enquiry.findMany({

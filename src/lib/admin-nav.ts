@@ -25,6 +25,10 @@ export function goToAdmin(tab: string, open?: string): void {
 
 /** Back to the section's list, at the scroll position it had, without leaving a dead history entry. */
 export function closeInAdmin(tab: string): void {
-  if (window.history.state?.openedFromList) window.history.back();
-  else window.history.replaceState(null, '', adminHref(tab));
+  if (window.history.state?.openedFromList) {
+    window.history.back();
+    return;
+  }
+  window.history.replaceState(null, '', adminHref(tab));
+  window.scrollTo(0, 0);
 }

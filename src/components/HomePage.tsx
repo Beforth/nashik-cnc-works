@@ -40,7 +40,7 @@ const HomePage = ({ settings, heroImages, services, galleryItems, infrastructure
 
 
 
-      <Services initialServices={services} />
+      <Services initialServices={services} settings={settings} />
       <Infrastructure items={infrastructureItems} />
 
       {/* Industries Served */}
@@ -83,7 +83,7 @@ const HomePage = ({ settings, heroImages, services, galleryItems, infrastructure
 
       <EnquiryForm settings={settings} />
       <Footer settings={settings} />
-      <StickyActions />
+      <StickyActions settings={settings} />
     </div>
   );
 };

@@ -24,7 +24,7 @@ import AdminHomeContent from '@/src/components/AdminHomeContent';
 import { AdminGallery, AdminIndustries, AdminMachines, AdminServices } from '@/src/components/AdminContent';
 import { AdminDialogProvider } from '@/src/components/admin/AdminDialogProvider';
 import InstallApp from '@/src/components/admin/InstallApp';
-import { Drawer } from '@/src/components/admin/ui';
+import { Drawer, useReloadOnReturn } from '@/src/components/admin/ui';
 import { adminFetch } from '@/src/lib/admin-api';
 import { adminHref, goToAdmin } from '@/src/lib/admin-nav';
 import { cn } from '@/src/lib/utils';
@@ -187,6 +187,7 @@ export default function AdminShell() {
   /** Goes up when enquiries changed, so the badge and the Overview page load again. */
   const [version, setVersion] = useState(0);
   const enquiriesChanged = useCallback(() => setVersion((v) => v + 1), []);
+  useReloadOnReturn(enquiriesChanged);
 
   useEffect(() => {
     adminFetch<{ total: number }>('/api/admin/enquiries?status=NEW&pageSize=1')
@@ -214,11 +215,7 @@ export default function AdminShell() {
         <SideMenu active={active} newCount={newCount} />
       </aside>
 
-      <header className="border-b border-border-grey bg-white px-4 py-3 lg:hidden">
-        <Brand />
-      </header>
-
-      <main tabIndex={-1} className="px-4 pb-28 outline-none pt-5 lg:ml-60 lg:px-8 lg:py-8">
+      <main tabIndex={-1} className="px-4 pb-24 outline-none lg:ml-60 lg:px-8 lg:py-8">
         <div className="mx-auto max-w-6xl">
           {SECTIONS.filter((s) => visited.has(s.id)).map((s) => (
             <div key={s.id} hidden={s.id !== active}>
@@ -230,7 +227,8 @@ export default function AdminShell() {
 
       <nav
         aria-label="Main sections"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border-grey bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        // Hidden while the keyboard needs the room, and while the reply bar of an enquiry takes its place.
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border-grey bg-white pb-[env(safe-area-inset-bottom)] lg:hidden typing:hidden [body:has([data-reply-bar])_&]:hidden"
       >
         {PHONE_BAR.map((id) => {
           const s = SECTIONS.find((x) => x.id === id)!;
@@ -241,7 +239,7 @@ export default function AdminShell() {
               section={s}
               active={isActive}
               className={cn(
-                'relative flex h-16 flex-col items-center justify-center gap-1 text-xs',
+                'relative flex h-16 flex-col items-center justify-center gap-1 text-xs tracking-tighter',
                 isActive ? 'font-extrabold text-navy' : 'font-semibold text-muted-grey',
               )}
             >
@@ -256,7 +254,7 @@ export default function AdminShell() {
           onClick={() => setMenuOpen(true)}
           aria-haspopup="dialog"
           className={cn(
-            'flex h-16 flex-col items-center justify-center gap-1 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-machine-orange',
+            'flex h-16 flex-col items-center justify-center gap-1 text-xs tracking-tighter focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-machine-orange',
             PHONE_BAR.includes(active) ? 'font-semibold text-muted-grey' : 'font-extrabold text-navy',
           )}
         >
@@ -267,6 +265,9 @@ export default function AdminShell() {
 
       {menuOpen ? (
         <Drawer title="Menu" onClose={() => setMenuOpen(false)}>
+          <div className="mb-5 px-3">
+            <Brand />
+          </div>
           <SideMenu active={active} newCount={newCount} onNavigate={() => setMenuOpen(false)} />
         </Drawer>
       ) : null}

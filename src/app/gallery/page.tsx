@@ -30,7 +30,7 @@ export default async function GalleryPage() {
         headingAs="h1"
       />
       <Footer settings={settings} />
-      <StickyActions />
+      <StickyActions settings={settings} />
     </div>
   );
 }
